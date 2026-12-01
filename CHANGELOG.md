@@ -1,3 +1,9 @@
+## Unreleased
+
+### Added
+
+- Problem `sar-wind-field` (SAR ocean wind field, 31 problems total) with dashboard contract; linked from directions night-ops, orbital-lightbox and living-atmosphere.
+
 ## 0.4.0 - 2026-11-18
 
 ### Added
