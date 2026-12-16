@@ -1,0 +1,53 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "skills/gis-ui-ux-pro/scripts/tests/fixtures/a11y-bad.html"
+        ],
+        "createdAt": "2026-12-16T02:40:36.106Z",
+        "reason": "Test fixture: the looping dot exercises the layout_check --a11y reduced-motion check"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "skills/gis-ui-ux-pro/scripts/tests/fixtures/a11y-good.html"
+        ],
+        "createdAt": "2026-12-16T02:40:36.250Z",
+        "reason": "Test fixture: the looping dot exercises the layout_check --a11y reduced-motion check"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "skills/gis-ui-ux-pro/scripts/tests/fixtures/a11y-good.html"
+        ],
+        "createdAt": "2026-12-16T02:54:14.504Z",
+        "reason": "Test fixture: 10px screen-reader-only text checks that layout_check ignores sr-only text"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "skills/gis-ui-ux-pro/scripts/tests/fixtures/fold-scroll.html"
+        ],
+        "createdAt": "2026-12-16T03:09:05.695Z",
+        "reason": "Test fixture: mimics the map library attribution control (2px 6px padding) to test off-screen detection"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "skills/gis-ui-ux-pro/scripts/tests/fixtures/fold-locked.html"
+        ],
+        "createdAt": "2026-12-16T03:09:05.860Z",
+        "reason": "Test fixture: mimics the map library attribution control (2px 6px padding) to test off-screen detection"
+      }
+    ]
+  }
+}

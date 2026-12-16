@@ -3,6 +3,25 @@
 ### Added
 
 - Problem `sar-wind-field` (SAR ocean wind field, 31 problems total) with dashboard contract; linked from directions night-ops, orbital-lightbox and living-atmosphere.
+- `map_lint.py` (stdlib, no browser): static map checks with rule id and `file:line` for C01/C02 attribution off or hidden, I10 attributes as HTML, I11 personal fields in popups, S08 rainbow ramps, S09 ramp classes merging under protan/deutan/tritan simulation, A06 label-halo and panel contrast, T10 zone-less date-time formats, A04 removed focus outlines, A11 small controls, A13/A09 motion with no reduced-motion path or pause, A05 drag-only handlers, S14 (low) data-driven layers no legend names. `--json`, `--fail-on`, inline `gis-lint: ignore[RULE]`; `--palettes` checks `palettes.csv` and fails if a `cvd_safe=yes` palette merges.
+- `layout_check.py --a11y`: targets under 24x24 px without spacing (A11, low under 44 px on phone widths), Tab stops with no visible focus (A04), focus traps (A03), animations still looping under `prefers-reduced-motion: reduce` (A09). `--expect-file JSON`: known totals per widget text and per JS expression such as rendered feature counts (B10), compared numerically ("1,234" = 1234). Defaults unchanged.
+- `evals/check_review_sample.py`: regression that runs `map_lint.py` on `evals/samples/review-sample.html` and grades it with `ANSWER_KEY.md` (all planted defects with rule id and line, no unexpected high/medium finding), printing PASS/FAIL per defect.
+- `scripts/selftest.py`: one command for unit tests, data validation, palette colour-vision consistency and the review-sample regression; exits 1 on any failure.
+- SKILL.md: pre-delivery QA starts with `map_lint.py`, uses `--expect-file` for known totals and `--a11y` with the monitor shots; the review workflow runs `map_lint.py` before reading code by hand.
+- `map_lint.py --ramps JSON|-`: S08/S09 on colour ramps read from a rendered page (legend swatches, gradient stops as `rgb()`), so a browser probe in another tool can grade the legend it sees. `--include-tests`: directory scans now skip `*.test.*`, `*.spec.*`, `*.stories.*`, `__tests__`, `__mocks__`, `e2e` and `cypress` by default (their fixtures hold made-up colours).
+- The in-page probes of `layout_check.py` (`PROBE`, `A11Y_JS`, `FOCUS_JS`, `MOTION_JS`) are written so another Playwright runner can read and run them; the `skylia-qa` map probe does, in Node.
+
+### Changed
+
+- Plugin and marketplace version 0.5.0.
+
+### Fixed
+
+- `layout_check.py` exits 3 (and its browser tests skip) when Playwright is installed but cannot import, e.g. without `greenlet` on 32-bit Windows Python, instead of crashing with a traceback.
+- Found by running the checks on a live map app: the Tab walk no longer reports a focus trap when several stops share a name (tab links with the same classes; stops now compare by a per-element key). Screen-reader-only text (`sr-only`: 1 px box, `clip`, `clip-path: inset(50%)`) is no longer small or cut-off text, and visually hidden inputs are no longer touch targets. Attribution or a control off screen because the page or a panel scrolls to it (a map below the fold on a phone) is info, not a high C01/C04; off screen with nothing to scroll stays high. Each fix has a passing and a failing fixture.
+- S09 says "for every viewer" when two classes merge even with normal colour vision.
+
+Ideas for the audit flow (static detector before browser evidence, findings as candidates, inline ignores) come from the `impeccable` skill; the checks here are map-specific and written in our own words.
 
 ## 0.4.0 - 2026-11-18
 

@@ -1,0 +1,4 @@
+{
+  "text": {"#kpi-open": 1234},
+  "js": [{"label": "features drawn", "expr": "window.renderedCount", "equals": 3}]
+}

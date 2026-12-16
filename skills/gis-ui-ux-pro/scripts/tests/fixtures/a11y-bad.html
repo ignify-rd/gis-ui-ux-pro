@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- layout_check --a11y and --expect-file: every check fails here. No network needed. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>a11y bad</title>
+<style>
+  body { margin: 0; font: 14px system-ui, sans-serif; }
+  #map { position: absolute; inset: 0 0 0 260px; background: #dde3e8; }
+  #panel { position: absolute; top: 0; left: 0; width: 240px; padding: 10px; }
+  .tiny { width: 16px; height: 16px; padding: 0; margin: 0; border: 1px solid #666; background: #fff; }
+  .tiny:focus { outline: none; }
+  .live { width: 10px; height: 10px; border-radius: 50%; background: #d33; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+</style>
+</head>
+<body>
+<div id="panel">
+  <div><button class="tiny" id="zoom-layer">+</button><button class="tiny" id="hide-layer">-</button></div>
+  <div class="live" id="live-dot"></div>
+  <p>Open requests <span id="kpi-open">1,243</span></p>
+  <input id="trap" aria-label="Search">
+</div>
+<div id="map" class="maplibregl-map"></div>
+<script>
+  // Tab never leaves the search box.
+  document.getElementById('trap').addEventListener('keydown', (e) => { if (e.key === 'Tab') e.preventDefault(); });
+  window.renderedCount = 4;
+</script>
+</body>
+</html>

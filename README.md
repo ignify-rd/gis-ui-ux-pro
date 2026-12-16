@@ -52,6 +52,30 @@ search.py "<problem description>" --blueprint [--intensity subtle|balanced|bold]
 - `--persist` writes `gis-design/<slug>/BLUEPRINT.md` and never overwrites without `--force`.
 - If `python` is not found, use `python3` or `py -3`.
 
+### Map lint (static, stdlib)
+
+Reads HTML, JS, TS, JSX/TSX, Vue, Svelte and CSS source (no browser) and flags map-specific defects with a rule id and `file:line`:
+
+| Rule | Finds |
+|---|---|
+| C01, C02 | attribution switched off and not re-added, `L.tileLayer` or a raster/vector source with no attribution, CSS hiding attribution or the Mapbox logo |
+| I10, I11 | feature attributes passed to `setHTML`, `innerHTML`, `bindPopup`...; personal fields (owner, phone, email...) shown with no role check nearby |
+| S08, S09 | rainbow/jet ramps (hue sweep through warm, green and blue with unordered lightness); ramp classes that merge under protan, deutan or tritan simulation (Machado 2009, CIEDE2000 < 4) |
+| A06 | label `text-color` on `text-halo-color`, and CSS text on its background, below 4.5:1 (3:1 for large text) |
+| T10 | date-time format strings with no zone, e.g. `format('YYYY-MM-DDTHH:mm:ss')` |
+| A04, A11 | focus outline removed with no `:focus-visible` replacement; controls under 24 px (medium) or 44 px (low) |
+| A13, A09, A05 | `flyTo`/`easeTo`/`view.animate`, loops and infinite CSS animation with no `prefers-reduced-motion` path; timer playback with no pause; drag-only handlers with no keyboard or range input |
+| S14 (low) | data-driven layers (`addLayer` with `get`/`interpolate`/`step`/`match`, deck.gl accessor colours) that no legend names |
+
+```bash
+python skills/gis-ui-ux-pro/scripts/map_lint.py src/            # or files; --json, --fail-on high|medium|low
+python skills/gis-ui-ux-pro/scripts/map_lint.py --palettes skills/gis-ui-ux-pro/data/palettes.csv
+```
+
+Exit codes: `0` nothing at or above `--fail-on` (default `medium`), `1` findings, `2` bad arguments or unreadable input. Findings are candidates read from source; confirm them on the screen. Silence a deliberate one with `// gis-lint: ignore[I10] trusted template` on the same or previous line. `--palettes` reports the worst colour-vision distance per palette and exits 1 if a palette marked `cvd_safe=yes` merges. `--ramps FILE` (or `-` for stdin) grades colours read from a rendered page, `[{"name": "Legend (m/s)", "colors": ["rgb(68, 1, 84)", "..."], "kind": "ordered"}]`, for S08/S09, so a browser probe can grade the legend it actually sees. Directory scans skip test and story files; `--include-tests` reads them.
+
+The in-page probes of `layout_check.py` (`PROBE`, `A11Y_JS`, `FOCUS_JS`, `MOTION_JS`) are plain JS functions in `NAME = r"""..."""` blocks, so a Playwright runner in another language can read and run them instead of copying them; the `skylia-qa` repo's `probes/map-qa.mjs` does this from Node.
+
 ### Layout check (optional)
 
 Measures a running map screen in a headless browser at several widths and reports attribution or controls that are covered or off screen, floating panels that overlap, text below a minimum size, text cut off, sideways page scroll, and how much of the viewport the map keeps.
@@ -61,7 +85,7 @@ python -m pip install playwright && python -m playwright install chromium
 python skills/gis-ui-ux-pro/scripts/layout_check.py http://localhost:5173/ --click "#open-chat" --screenshot ./shots
 ```
 
-Options: `--sizes 1280x800,1440x900,1920x1080`, `--click SELECTOR` (repeatable, runs before measuring), `--settle MS` (wait up to this long for the network to go idle, default 15000), `--wait MS` (extra wait after that), `--wait-for SELECTOR`, `--min-font PX` (default 12), `--screenshot DIR`, `--json`. Exit codes: `0` no high/medium findings, `1` findings, `2` bad arguments, `3` Playwright missing, `4` the page or a selector failed. It reads the DOM only, so labels drawn in the map canvas need a look at the screenshot.
+Options: `--sizes 1280x800,1440x900,1920x1080`, `--click SELECTOR` (repeatable, runs before measuring), `--settle MS` (wait up to this long for the network to go idle, default 15000), `--wait MS` (extra wait after that), `--wait-for SELECTOR`, `--min-font PX` (default 12), `--screenshot DIR`, `--json`, `--expect SELECTOR=TEXT`, `--expect-file JSON` (known totals, B10: `{"text": {"#kpi-open": 1234}, "js": [{"label": "features drawn", "expr": "map.queryRenderedFeatures({layers: ['req']}).length", "equals": 3}]}`, numbers compare numerically), `--a11y` (targets under 24x24 px without spacing, Tab stops with no visible focus, focus traps, animations still looping under `prefers-reduced-motion: reduce`). Exit codes: `0` no high/medium findings, `1` findings, `2` bad arguments, `3` Playwright missing, `4` the page or a selector failed. It reads the DOM only, so labels drawn in the map canvas need a look at the screenshot.
 
 ## Data
 
@@ -116,6 +140,13 @@ python skills/gis-ui-ux-pro/scripts/validate_data.py
 python skills/gis-ui-ux-pro/scripts/build_reference.py
 python skills/gis-ui-ux-pro/scripts/build_reference.py --check
 python -m unittest discover -s skills/gis-ui-ux-pro/scripts/tests -v
+```
+
+One command runs everything (unit tests, data validation, palette colour-vision consistency and the review-sample regression) and exits non-zero on any failure:
+
+```bash
+python skills/gis-ui-ux-pro/scripts/selftest.py
+python evals/check_review_sample.py   # just the regression: map_lint.py vs evals/samples/ANSWER_KEY.md
 ```
 
 - Keep every row's `id` unique and its `keywords` in English.

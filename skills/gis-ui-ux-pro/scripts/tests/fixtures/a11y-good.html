@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!-- layout_check --a11y and --expect-file: every check passes here. No network needed. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>a11y good</title>
+<style>
+  body { margin: 0; font: 14px system-ui, sans-serif; }
+  #map { position: absolute; inset: 0 0 0 260px; background: #dde3e8; }
+  #panel { position: absolute; top: 0; left: 0; width: 240px; padding: 10px; }
+  .ctrl { min-width: 44px; min-height: 44px; margin: 0 4px 0 0; border: 1px solid #666; background: #fff; }
+  .ctrl:focus { outline: none; }
+  .ctrl:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
+  .live { width: 10px; height: 10px; border-radius: 50%; background: #d33; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .live { animation: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; font-size: 10px; }
+  .tab { display: inline-block; min-height: 44px; padding: 12px; }
+  .tab:focus-visible { outline: 3px solid #1a5fb4; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <div><button class="ctrl" id="zoom-layer">+</button><button class="ctrl" id="hide-layer">-</button></div>
+  <div class="live" id="live-dot"></div>
+  <p>Open requests <span id="kpi-open">1,234</span></p>
+  <!-- links that share classes: the Tab walk must not take them for one stuck element -->
+  <nav><a class="tab" href="#map">Map</a><a class="tab" href="#dash">Dashboard</a><a class="tab" href="#data">Data</a></nav>
+  <!-- screen-reader-only text and a visually hidden checkbox: not small text, not cut off, not a target -->
+  <span class="sr-only">Legend: calm to gentle breeze, moderate to fresh breeze, strong breeze and above</span>
+  <label class="ctrl"><input type="checkbox" class="sr-only"> Wind layer</label>
+  <input id="search" aria-label="Search">
+</div>
+<div id="map" class="maplibregl-map"></div>
+<script>window.renderedCount = 3;</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- The page cannot scroll and the map is taller than the screen: attribution at its bottom is lost (C01). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>map pushed off screen</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font: 16px system-ui, sans-serif; }
+  header { height: 120px; padding: 16px; }
+  #map { position: relative; height: 100vh; background: #dde3e8; }
+  .maplibregl-ctrl-bottom-right { position: absolute; right: 0; bottom: 0; }
+  .maplibregl-ctrl-attrib { display: block; padding: 2px 6px; background: #fff; font-size: 12px; }
+</style>
+</head>
+<body>
+<header><h1>Map</h1></header>
+<div id="map" class="maplibregl-map">
+  <div class="maplibregl-ctrl-bottom-right"><div class="maplibregl-ctrl maplibregl-ctrl-attrib">© OpenStreetMap contributors</div></div>
+</div>
+</body>
+</html>
