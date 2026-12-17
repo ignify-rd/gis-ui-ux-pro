@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -86,6 +87,20 @@ class TestKnownTotals(unittest.TestCase):
         self.assertTrue(layout_check.value_matches("3 requests", "  3   requests today"))
         self.assertFalse(layout_check.value_matches("3 requests", "4 requests"))
 
+    def test_number_must_lead_the_widget_text(self):
+        # a KPI that reads '12 open · 3 overdue' does not show 3 as its total
+        self.assertFalse(layout_check.value_matches(3, "12 open · 3 overdue"))
+        self.assertFalse(layout_check.value_matches("3", "12 open · 3 overdue"))
+        self.assertTrue(layout_check.value_matches(3, "3 open · 12 overdue"))
+        self.assertTrue(layout_check.value_matches(1234, "Open: 1,234 of 5,000"))
+
+    def test_text_match_stops_at_word_and_number_edges(self):
+        self.assertFalse(layout_check.value_matches("3 requests", "13 requests"))
+        self.assertFalse(layout_check.value_matches("3 requests", "3 requests_total"))
+        self.assertFalse(layout_check.value_matches("3 requests", "23.3 requests"))
+        self.assertTrue(layout_check.value_matches("3 requests", "Total: 3 requests."))
+        self.assertTrue(layout_check.value_matches("3 requests", "3 requests"))
+
 
 @unittest.skipUnless(playwright_ready(), "playwright not installed")
 class TestA11yRuntime(unittest.TestCase):
@@ -153,6 +168,42 @@ class TestBelowTheFold(unittest.TestCase):
 
     def test_locked_page(self):
         self.assertEqual(self.c01("fold-locked.html"), [("high", "Attribution is off screen")])
+
+    def test_scrolling_down_does_not_reach_a_sideways_hide(self):
+        # left:-9999px with overflow-x hidden on a page that scrolls vertically
+        self.assertEqual(self.c01("fold-offleft.html"), [("high", "Attribution is off screen")])
+
+    def test_fixed_element_is_not_reached_by_scrolling(self):
+        self.assertEqual(self.c01("fold-fixed.html"), [("high", "Attribution is off screen")])
+
+
+@unittest.skipUnless(playwright_ready(), "playwright not installed")
+class TestRuntimeMeasuring(unittest.TestCase):
+    @staticmethod
+    def run_page(name, *extra, size="375x812"):
+        page = (HERE / "fixtures" / name).as_uri()
+        r = subprocess.run([sys.executable, SCRIPT, page, "--sizes", size, "--wait", "0", "--settle", "0", "--json", *extra],
+                           capture_output=True, text=True, encoding="utf-8")
+        return json.loads(r.stdout)[0]["findings"]
+
+    def test_shadow_dom_and_iframe_controls_are_not_a_focus_trap(self):
+        found = self.run_page("a11y-shadow.html", "--a11y", size="1280x800")
+        self.assertNotIn("A03", {f["rule"] for f in found}, found)
+
+    def test_text_under_zero_size_wrappers_is_measured(self):
+        found = self.run_page("type-contents.html")
+        small = " ".join(f["message"] for f in found if f["rule"] == "type")
+        self.assertIn("wrapped legend text", small)   # under display:contents
+        self.assertIn("anchored legend text", small)  # under a 0x0 positioned anchor
+        self.assertNotIn("hidden for sighted users", small)  # real sr-only text stays ignored
+
+    def test_screenshots_are_taken_before_the_tab_walk(self):
+        with tempfile.TemporaryDirectory() as d:
+            for sub, extra in (("plain", []), ("walked", ["--a11y"])):
+                self.run_page("a11y-scroll.html", "--screenshot", str(Path(d) / sub), *extra)
+            plain = (Path(d) / "plain" / "layout-375x812.png").read_bytes()
+            walked = (Path(d) / "walked" / "layout-375x812.png").read_bytes()
+            self.assertEqual(plain, walked)  # the Tab walk scrolls the page to its last control
 
 
 @unittest.skipUnless(playwright_ready(), "playwright not installed")

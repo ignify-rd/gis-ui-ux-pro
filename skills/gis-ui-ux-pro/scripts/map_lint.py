@@ -172,6 +172,29 @@ def cvd_report(colors, ordered=True):
     return out
 
 
+def hue_of(rgb):
+    """Hue in degrees, or None for greys and pastels (chroma under 0.35)."""
+    r, g, b = rgb
+    mx, mn = max(rgb), min(rgb)
+    if mx - mn < 0.35:
+        return None
+    if mx == r:
+        return (60 * ((g - b) / (mx - mn))) % 360
+    if mx == g:
+        return 60 * ((b - r) / (mx - mn)) + 120
+    return 60 * ((r - g) / (mx - mn)) + 240
+
+
+def is_spectral(colors):
+    """Saturated hues in spectrum order, red to blue or back (red, orange, yellow, green, blue: a rainbow's order).
+    A categorical set that happens to span the same hues (red, blue, green, orange) jumps around instead."""
+    hs = [h - 360 if h > 330 else h for h in map(hue_of, filter(None, map(parse_color, colors))) if h is not None]
+    if len(hs) < 4:
+        return False
+    steps = [b - a for a, b in zip(hs, hs[1:])]
+    return all(d >= -10 for d in steps) or all(d <= 10 for d in steps)
+
+
 def is_rainbow(colors):
     """A hue sweep through warm, green and blue whose lightness is not ordered: it rises and falls
     more than once (jet), or peaks on a saturated colour mid-ramp (classic rainbow, yellow brightest).
@@ -181,18 +204,11 @@ def is_rainbow(colors):
     if len(rgbs) < 4:
         return False
     hues, saturated = [], []
-    for r, g, b in rgbs:
-        mx, mn = max(r, g, b), min(r, g, b)
-        saturated.append(mx - mn >= 0.35)
-        if mx - mn < 0.35:  # greys and pastels do not make a rainbow
-            continue
-        if mx == r:
-            h = (60 * ((g - b) / (mx - mn))) % 360
-        elif mx == g:
-            h = 60 * ((b - r) / (mx - mn)) + 120
-        else:
-            h = 60 * ((r - g) / (mx - mn)) + 240
-        hues.append(h)
+    for rgb in rgbs:
+        h = hue_of(rgb)  # greys and pastels do not make a rainbow
+        saturated.append(h is not None)
+        if h is not None:
+            hues.append(h)
     if len(hues) < 4:
         return False
     # A rainbow runs through warm, green and blue hues; a blue-to-red diverging ramp skips green.
@@ -219,7 +235,7 @@ class Source:
         self.path = path
         self.text = text
         self.starts = [0] + [m.end() for m in re.finditer(r"\n", text)]
-        self.lines = text.splitlines()
+        self.lines = [ln.rstrip("\r") for ln in text.split("\n")]  # same breaks as `starts`; splitlines also cuts at \f, U+2028 ...
         suffix = Path(path).suffix.lower()
         if suffix == ".css":
             self.css = [(0, text)]
@@ -283,15 +299,21 @@ def px(value):
 
 # ---------------------------------------------------------------- checks
 
-def check_attribution(src, add):
+READDS = re.compile(r"attributioncontrol\s*\(|control\.attribution\s*\(|new\s+(?:ol\.control\.)?attribution\s*\(|customattribution", re.I)
+OPTIONS_VAR = re.compile(r",\s*[A-Za-z_$][\w$.]*(?:\([^()]*\))?\s*\)$")  # tileLayer(url, opts): options defined elsewhere
+
+
+def check_attribution(src, add, readds=None):
+    """readds: whether any scanned file adds the attribution control back (None: look in this file only)."""
     t = src.text
-    readds = re.search(r"AttributionControl\s*\(|control\.attribution\s*\(|new\s+Attribution\s*\(|customAttribution", t)
+    if readds is None:
+        readds = READDS.search(t)
     for m in re.finditer(r"\battribution(?:Control)?\s*:\s*false\b", t):
         if not readds:
             add("C01", "high", m.start(), "Attribution control switched off and never added back")
     for m in re.finditer(r"\bL\.tileLayer(?:\.wms)?\s*\(", t):
         args = t[m.end() - 1:match_bracket(t, m.end() - 1)]
-        if "attribution" not in args:
+        if "attribution" not in args and not OPTIONS_VAR.search(args):
             add("C01", "high", m.start(), "L.tileLayer without an attribution option")
     for m in re.finditer(r"\baddSource\s*\(", t):
         args = t[m.end() - 1:match_bracket(t, m.end() - 1)]
@@ -309,9 +331,39 @@ def check_attribution(src, add):
             add("C02", "high", off, f"CSS hides the Mapbox logo ({sel.strip()[:60]})")
 
 
-HTML_SINK = re.compile(r"\.(setHTML|bindPopup|bindTooltip|setContent|insertAdjacentHTML)\s*\(|\.(innerHTML|outerHTML)\s*\+?=")
+HTML_SINK = re.compile(r"\.(setHTML|bindPopup|bindTooltip|setContent|insertAdjacentHTML)\s*\(|\.(innerHTML|outerHTML)\s*\+?=(?!=)")
 FEATURE_DATA = re.compile(r"\bproperties\b|\bfeature\b|\.get\s*\(\s*['\"]|\bfeatures\s*\[|\battributes\b")
 SAFE = re.compile(r"escape|sanitiz|DOMPurify|purify|textContent|encodeHTML|he\.encode", re.I)
+
+
+def statement_end(t, i):
+    """Index where the expression starting at t[i] ends: a ';' or a line break outside strings and brackets.
+    A line that ends in an operator or comma, or is continued by '.', an operator or a comma, goes on."""
+    depth, quote = 0, None
+    while i < len(t):
+        c = t[i]
+        if quote:
+            if c == "\\":
+                i += 2
+                continue
+            if c == quote:
+                quote = None
+        elif c in "'\"`":
+            quote = c
+        elif c in "([{":
+            depth += 1
+        elif c in ")]}":
+            if depth == 0:
+                return i
+            depth -= 1
+        elif depth == 0 and c == ";":
+            return i
+        elif depth == 0 and c == "\n":
+            prev, nxt = t[:i].rstrip()[-1:], t[i:].lstrip()[:1]
+            if prev not in tuple("=+-*/%&|?:,<>") and nxt not in tuple(".+?:|&,"):
+                return i
+        i += 1
+    return len(t)
 
 
 def check_html_sinks(src, add):
@@ -320,16 +372,18 @@ def check_html_sinks(src, add):
         if m.group(1):
             arg = t[m.end() - 1:match_bracket(t, m.end() - 1)]
         else:
-            end = t.find(";", m.end())
-            nl = t.find("\n", m.end())
-            arg = t[m.end():min(x for x in (end, nl, len(t)) if x >= 0)]
+            arg = t[m.end():statement_end(t, m.end())]
         if FEATURE_DATA.search(arg) and not SAFE.search(arg):
             add("I10", "high", m.start(), f"Feature attributes rendered as HTML via {m.group(1) or m.group(2)}; use text nodes or sanitize")
 
 
-PII = r"(?:owner(?:_?name)?|phone|mobile|tel(?:ephone)?|e_?mail|ssn|national_?id|passport|dob|date_?of_?birth|birth_?date|first_?name|last_?name|full_?name|surname|home_?address|contact)"
-PII_ACCESS = re.compile(r"properties\s*\.\s*(" + PII + r")\b|properties\s*\[\s*['\"](" + PII + r")['\"]|"
-                        r"\.get\s*\(\s*['\"](" + PII + r")['\"]|\[\s*['\"]get['\"]\s*,\s*['\"](" + PII + r")['\"]", re.I)
+PII_STEM = r"(?:owner(?:_?name)?|phone|mobile|tel(?:ephone)?|e_?mail|ssn|national_?id|passport|dob|date_?of_?birth|birth_?date|first_?name|last_?name|full_?name|surname|home_?address|contact)"
+# the stem alone, or with a _suffix or CamelCase suffix (phone_number, emailAddress), but not a longer word (telemetry)
+PII = PII_STEM + r"(?:_[A-Za-z0-9_]*|(?-i:[A-Z][A-Za-z0-9]*))?(?![A-Za-z0-9_])"
+# .get('email') is feature data only on a feature-like object (OpenLayers feature.get), not form.get or params.get
+FEATURE_OBJ = r"\b(?:\w*feature\w*|props?|properties|attributes|attrs?|f|row|record)(?:\[[^\]]*\])?"
+PII_ACCESS = re.compile(r"properties\s*\.\s*(" + PII + r")|properties\s*\[\s*['\"](" + PII + r")['\"]|"
+                        + FEATURE_OBJ + r"\s*\.get\s*\(\s*['\"](" + PII + r")['\"]|\[\s*['\"]get['\"]\s*,\s*['\"](" + PII + r")['\"]", re.I)
 DISPLAY = re.compile(r"popup|tooltip|textContent|innerText|innerHTML|setText|setHTML|bindPopup|text-field|append|label", re.I)
 ROLE = re.compile(r"role|permission|canView|can\(|isAdmin|hasRole|authori[sz]", re.I)
 
@@ -346,7 +400,9 @@ def check_pii(src, add):
 
 
 RAMP_START = re.compile(r"\[\s*['\"](interpolate(?:-hcl|-lab)?|step|match)['\"]")
-LIST_START = re.compile(r"\b(?:stops|colors|colours|ramp|palette|scheme)\s*[:=]\s*\[|\.range\s*\(\s*\[")
+LIST_START = re.compile(r"\b(stops|colors|colours|ramp|palette|scheme)\s*[:=]\s*\[|\.range\s*\(\s*\[")
+ORDER_SIGNAL = re.compile(r"interpolate|sequential|diverging|gradient|\bramp\b|scale(?:Linear|Quantize|Threshold|Sequential)", re.I)
+MAX_CLASSES = 12  # a longer list is a sampled continuous ramp or a theme, not classes to tell apart
 
 
 def extract_ramps(src):
@@ -360,10 +416,16 @@ def extract_ramps(src):
             found.append((m.start(), "categorical" if m.group(1) == "match" else "ordered", cols))
     for m in LIST_START.finditer(t):
         start = t.index("[", m.start())
-        body = t[start:match_bracket(t, start)]
-        cols = [c.group() for c in COLOR_RE.finditer(body)]
-        if len(cols) >= 3 and not any(abs(o - start) < 3 for o, _, _ in found):
-            found.append((m.start(), "ordered", cols))
+        end = match_bracket(t, start)
+        cols = [c.group() for c in COLOR_RE.finditer(t[start:end])]
+        if len(cols) < 3 or any(abs(o - start) < 3 for o, _, _ in found):
+            continue
+        # `colors`, `palette` and `scheme` are ordered only with a ramp signal nearby or in a rainbow's hue order;
+        # otherwise they are categories, checked pair by pair and never as a rainbow.
+        ordered = m.group(1) in (None, "ramp", "stops") or ORDER_SIGNAL.search(t[max(0, m.start() - 100):end + 200]) or is_spectral(cols)
+        if not ordered and (len(cols) > MAX_CLASSES or all(max(c) - min(c) < 0.08 for c in map(parse_color, cols))):
+            continue  # a theme list or a run of greys is not a class scheme
+        found.append((m.start(), "ordered" if ordered else "categorical", cols))
     for m in re.finditer(r"(?:return|=)\s*[^;{}]*?\?\s*['\"]#[0-9a-fA-F]{3,8}['\"][^;{}]*;", t):
         cols = [c.group() for c in COLOR_RE.finditer(m.group())]
         if len(cols) >= 3:
@@ -376,6 +438,8 @@ def check_ramps(src, add):
         if kind == "ordered" and is_rainbow(cols):
             add("S08", "high", off, f"Rainbow/jet ramp ({' '.join(cols[:6])}); use a perceptually ordered ramp from palettes.csv")
             continue  # S09 on a rainbow repeats the same fix
+        if kind == "ordered" and len(cols) > MAX_CLASSES:
+            continue  # sampled continuous ramp: neighbours differ little by design
         rep = cvd_report(cols, ordered=(kind == "ordered"))
         limit = MIN_DE_ORDERED if kind == "ordered" else MIN_DE_CATEGORICAL
         bad = [(k, v) for k, v in rep.items() if v[0] < limit]
@@ -415,19 +479,23 @@ INTERACTIVE = re.compile(r"(?<![\w-])(button|input|select|summary|a)(?![\w-])|\[
                          r"(?:^|[\s.>#])[\w-]*(?:btn|button|ctrl|control|toggle|handle|thumb|chip)[\w-]*", re.I)
 
 
+NO_OUTLINE = re.compile(r"\s*(none|0)(px)?\s*(!important)?\s*$")
+
+
 def check_css_a11y(srcs, add_for):
     focus_visible = False
     rules = []
     for src in srcs:
         for sel, decls, off in css_rules(src):
             rules.append((src, sel, decls, off))
-            if ":focus-visible" in sel or (":focus" in sel and any(
-                    k in decls and decls[k] not in ("none", "0") for k in ("outline", "box-shadow", "border", "border-color", "outline-color"))):
+            # a :focus or :focus-visible rule replaces the outline only if it draws something
+            if ":focus" in sel and any(k in decls and not NO_OUTLINE.match(decls[k])
+                                       for k in ("outline", "box-shadow", "border", "border-color", "outline-color")):
                 focus_visible = True
     for src, sel, decls, off in rules:
         add = add_for(src)
         outline = decls.get("outline", decls.get("outline-style", ""))
-        if re.match(r"\s*(none|0)(px)?\s*(!important)?\s*$", outline) and not focus_visible \
+        if NO_OUTLINE.match(outline) and not focus_visible and ":not(:focus-visible)" not in sel \
                 and (":focus" in sel or INTERACTIVE.search(sel) or sel.strip() in ("*", "*:focus")):
             add("A04", "medium", off, f"'{sel[:50]}' removes the focus outline and no :focus-visible style replaces it")
         # Slider thumbs and drag handles are parts of a larger control (WCAG 2.5.8 measures the control).
@@ -446,32 +514,50 @@ def check_css_a11y(srcs, add_for):
 
 
 CAMERA = re.compile(r"\.(flyTo|easeTo|flyToBounds|panTo|zoomTo|rotateTo)\s*\(|\bview\.animate\s*\(|camera\.flyTo\s*\(")
-LOOP = re.compile(r"\bsetInterval\s*\(|requestAnimationFrame\s*\(|animation(?:-iteration-count)?\s*:[^;{}]*\binfinite\b")
+CSS_LOOP = re.compile(r"animation(?:-iteration-count)?\s*:[^;{}]*\binfinite\b")
+TIMER = re.compile(r"\b(?:setInterval|requestAnimationFrame)\s*\(")
+# A timer is playback or animation only when it drives something that moves; polling and "updated 5 min ago" tickers
+# are timers too. ponytail: looks at the call and the 200 characters before it, so a poll right after a play handler is a false alarm.
+PLAYBACK = re.compile(r"\bplay|(?-i:[a-z]Play)|animat|\bstep|slider|timeline|scrub|\bframe\b|flyTo|easeTo|setBearing|setFilter|"
+                      r"setPaintProperty|bearing|rotat|\bspin|advance|replay", re.I)
 
 
 def check_motion(srcs, add_for):
     reduced = any(re.search(r"prefers-reduced-motion", s.text) for s in srcs)
     paused = any(re.search(r"clearInterval|cancelAnimationFrame|\bpause\b|\bstop\b", s.text, re.I) for s in srcs)
     for s in srcs:
-        add = add_for(s)
-        cam = CAMERA.search(s.text)
-        if cam and not reduced:
-            add("A13", "medium", cam.start(), f"Camera animation ({cam.group().strip('.(')}) with no prefers-reduced-motion path; use jumpTo when reduced")
-        loop = LOOP.search(s.text)
-        if loop and not reduced:
-            add("A09", "medium", loop.start(), "Looping animation or timer playback with no prefers-reduced-motion path")
-        if loop and not paused and re.search(r"setInterval|requestAnimationFrame", loop.group()):
-            add("A13", "medium", loop.start(), "Continuous playback with no pause or stop control")
+        add, t = add_for(s), s.text
+        if not reduced:
+            for cam in CAMERA.finditer(t):
+                add("A13", "medium", cam.start(), f"Camera animation ({cam.group().strip('.(')}) with no prefers-reduced-motion path; use jumpTo when reduced")
+        timers = [m.start() for m in TIMER.finditer(t)
+                  if PLAYBACK.search(t[max(0, m.start() - 200):m.start()] + t[m.end() - 1:match_bracket(t, m.end() - 1)])]
+        if not reduced:
+            for off in [m.start() for m in CSS_LOOP.finditer(t)] + timers:
+                add("A09", "medium", off, "Looping animation or timer playback with no prefers-reduced-motion path")
+        if not paused:
+            for off in timers:
+                add("A13", "medium", off, "Continuous playback with no pause or stop control")
+
+
+DRAG_MOVE = re.compile(r"addEventListener\s*\(\s*['\"](?:mousemove|pointermove|touchmove)['\"]|\.on\s*\(\s*['\"]drag['\"]|onPointerMove|onMouseMove")
+DRAG_DOWN = re.compile(r"pointerdown|mousedown|touchstart", re.I)  # also matches onPointerDown, onMouseDown, onTouchStart
+DRAG_CONTEXT = re.compile(r"swipe|slider|divider|drag|scrub|split|compare|curtain", re.I)
 
 
 def check_drag(srcs, add_for):
+    """A move handler is a drag when the file also handles pointer-down or its line names a swipe or slider;
+    hover tooltips and coordinate read-outs listen to the same move events."""
     keyboard = any(re.search(r"keydown|keyup|keypress|type=['\"]range|role=['\"]slider|onKeyDown", s.text, re.I) for s in srcs)
     if keyboard:
         return
     for s in srcs:
-        m = re.search(r"addEventListener\s*\(\s*['\"](?:mousemove|pointermove|touchmove)['\"]|\.on\s*\(\s*['\"]drag['\"]|onPointerMove|onMouseMove", s.text)
-        if m:
-            add_for(s)("A05", "medium", m.start(), "Drag-only handler (swipe, slider or handle) with no keyboard or range-input alternative")
+        t = s.text
+        has_down = DRAG_DOWN.search(t)
+        for m in DRAG_MOVE.finditer(t):
+            end = t.find("\n", m.end())
+            if has_down or DRAG_CONTEXT.search(t[t.rfind("\n", 0, m.start()) + 1:len(t) if end < 0 else end]):
+                add_for(s)("A05", "medium", m.start(), "Drag-only handler (swipe, slider or handle) with no keyboard or range-input alternative")
 
 
 def check_legends(srcs, add_for):
@@ -524,7 +610,7 @@ def collect(paths, include_tests=False):
         p = Path(p)
         if p.is_dir():
             files += sorted(f for f in p.rglob("*") if f.suffix.lower() in EXTS and f.is_file()
-                            and not SKIP_DIRS.intersection(f.parts) and not f.name.endswith(".min.js")
+                            and not SKIP_DIRS.intersection(f.relative_to(p).parts) and not f.name.endswith(".min.js")
                             and (include_tests or not TEST_FILE.search(str(f.relative_to(p)))))
         elif p.is_file():
             files.append(p)
@@ -546,9 +632,10 @@ def lint_sources(srcs):
                 findings.append(f)
         return add
 
+    readds = any(READDS.search(s.text) for s in srcs)
     for s in srcs:
         add = add_for(s)
-        check_attribution(s, add)
+        check_attribution(s, add, readds)
         check_html_sinks(s, add)
         check_pii(s, add)
         check_ramps(s, add)

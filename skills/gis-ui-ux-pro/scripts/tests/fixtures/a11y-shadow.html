@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!-- layout_check --a11y: controls inside a shadow root and inside an iframe are reached with Tab; focus is not stuck. No network needed. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>a11y shadow and iframe</title>
+<style>
+  body { margin: 0; font: 14px system-ui, sans-serif; }
+  #map { position: absolute; inset: 0 0 0 360px; background: #dde3e8; }
+  #panel { position: absolute; top: 0; left: 0; width: 340px; padding: 10px; }
+  .ctrl { min-width: 44px; min-height: 44px; border: 1px solid #666; background: #fff; }
+  .ctrl:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
+  iframe { width: 320px; height: 70px; border: 0; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <layer-tools></layer-tools>
+  <iframe title="Legend controls" srcdoc="<style>button{min-width:44px;min-height:44px}button:focus-visible{outline:3px solid #1a5fb4}</style><button>A</button><button>B</button><button>C</button>"></iframe>
+  <button class="ctrl" id="after">After</button>
+</div>
+<div id="map" class="maplibregl-map"></div>
+<script>
+  // Three buttons in one shadow root, as a web-component toolbar (Calcite, Shoelace, Lit) renders them.
+  class LayerTools extends HTMLElement {
+    constructor() {
+      super();
+      const root = this.attachShadow({ mode: 'open' });
+      root.innerHTML = '<style>button{min-width:44px;min-height:44px}button:focus-visible{outline:3px solid #1a5fb4}</style>' +
+        '<button>One</button><button>Two</button><button>Three</button>';
+    }
+  }
+  customElements.define('layer-tools', LayerTools);
+</script>
+</body>
+</html>

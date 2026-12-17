@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- The page scrolls, but a fixed attribution stays where it is: below the screen it is never reached by scrolling (C01). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>fixed attribution below the screen</title>
+<style>
+  html, body { margin: 0; font: 16px system-ui, sans-serif; }
+  #map { position: relative; height: 400px; background: #dde3e8; }
+  .after { height: 1600px; padding: 16px; }
+  .maplibregl-ctrl-bottom-right { position: fixed; left: 0; top: 2000px; }
+  .maplibregl-ctrl-attrib { display: block; padding: 2px 6px; background: #fff; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="map" class="maplibregl-map">
+  <div class="maplibregl-ctrl-bottom-right"><div class="maplibregl-ctrl maplibregl-ctrl-attrib">© OpenStreetMap contributors</div></div>
+</div>
+<section class="after"><h1>Summary</h1></section>
+</body>
+</html>

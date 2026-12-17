@@ -206,6 +206,138 @@ class TestLegend(Case):
         self.good("S14", "map.addLayer({id: 'outline', type: 'line', source: 'b', paint: {'line-color': '#333'}});", "a.js")
 
 
+def a11y_rules(text, rule, name="a.css"):
+    return [f for f in map_lint.lint_text(text, name) if f["rule"] == rule]
+
+
+class TestFocusReplacement(Case):
+    """A04: a :focus-visible rule counts as the replacement only when it draws something."""
+
+    def test_focus_visible_that_removes_the_outline_is_flagged(self):
+        self.bad("A04", "*:focus-visible { outline: none }", "a.css")
+        self.assertEqual(len(a11y_rules("a:focus { outline: none } button:focus-visible { outline: 0 }", "A04")), 2)
+
+    def test_focus_visible_with_a_ring_still_replaces(self):
+        self.good("A04", "a:focus { outline: none } a:focus-visible { box-shadow: 0 0 0 3px #1a73e8 }", "a.css")
+
+    def test_not_focus_visible_idiom_is_fine(self):
+        self.good("A04", "button:focus:not(:focus-visible) { outline: none }", "a.css")
+
+
+class TestHtmlSinksMultiline(Case):
+    def test_template_literal_over_several_lines(self):
+        self.bad("I10", "el.innerHTML = `\n  <b>${f.properties.name}</b>\n`;", "a.js")
+        self.bad("I10", "el.innerHTML =\n  `<b>${feature.properties.name}</b>`;", "a.js")
+        self.bad("I10", "el.outerHTML = '<b>' +\n  feature.properties.name + '</b>';", "a.js")
+
+    def test_statement_end_is_respected(self):
+        self.good("I10", "el.innerHTML = `\n <b>static</b>\n`;\nconst n = feature.properties.name;", "a.js")
+        self.good("I10", "el.innerHTML = 'static'\nconst n = feature.properties.name", "a.js")  # no semicolon
+        self.good("I10", "el.innerHTML = DOMPurify.sanitize(\n  feature.properties.note\n);", "a.js")
+
+
+class TestMotionPrecision(Case):
+    def test_polling_and_tickers_are_not_animation(self):
+        for src in ("setInterval(refreshFeed, 30000);",
+                    "setInterval(() => { ago.textContent = minutesSince(updatedAt); }, 60000);",
+                    "requestAnimationFrame(() => map.resize());"):
+            self.assertEqual(rules(src, "a.js"), [], src)
+
+    def test_camera_loop_is_animation(self):
+        self.bad("A09", "function spin() { map.setBearing(b += 0.2); requestAnimationFrame(spin); }", "a.js")
+
+    def test_every_match_is_examined(self):
+        html = "<style>.dot { animation: pulse 1s infinite; }</style>\n<script>setInterval(step, 500);</script>"
+        got = [(f["rule"], f["line"]) for f in map_lint.lint_text(html)]
+        self.assertIn(("A13", 2), got)  # playback with no pause: the later setInterval, not just the CSS
+        self.assertIn(("A09", 1), got)
+
+    def test_ignore_on_the_first_camera_call_keeps_the_second(self):
+        src = "// gis-lint: ignore[A13] intro only\nmap.flyTo({center: a});\nmap.flyTo({center: b});"
+        self.assertEqual([f["line"] for f in a11y_rules(src, "A13", "a.js")], [3])
+
+
+class TestDragPrecision(Case):
+    def test_hover_readouts_are_not_drags(self):
+        self.good("A05", "map.getCanvas().addEventListener('mousemove', e => showCoords(e));", "a.js")
+        self.good("A05", "el.addEventListener('pointermove', e => tooltip.show(e));", "a.js")
+
+    def test_move_with_a_down_companion_is_a_drag(self):
+        self.bad("A05", "h.addEventListener('pointerdown', start);\nwindow.addEventListener('pointermove', move);", "a.js")
+
+
+class TestRampLists(Case):
+    @staticmethod
+    def sampled(a, b, n):
+        return ", ".join("'#%02x%02x%02x'" % tuple(round(x + (y - x) * i / (n - 1)) for x, y in zip(a, b)) for i in range(n))
+
+    def test_categorical_list_is_not_a_rainbow(self):
+        self.good("S08", "const colors = ['#e41a1c', '#377eb8', '#4daf4a', '#984ea3', '#ff7f00'];", "a.js")
+
+    def test_rainbow_signal_still_found(self):
+        self.bad("S08", "const ramp = ['#0000ff', '#00ffff', '#00ff00', '#ffff00', '#ff0000'];", "a.js")
+        self.bad("S08", "const colors = ['#0000ff', '#00ffff', '#00ff00', '#ffff00', '#ff0000'];", "a.js")  # spectral order
+
+    def test_categorical_list_still_checked_for_merges(self):
+        self.bad("S09", "const colors = ['#4daf4a', '#e3a30c', '#c9a227'];", "a.js")
+
+    def test_sampled_ramp_is_continuous(self):
+        self.good("S09", f"const ramp = [{self.sampled((239, 243, 255), (8, 81, 156), 64)}];", "a.js")
+
+    def test_theme_greys_are_not_classes(self):
+        self.good("S09", "const palette = ['#222222', '#232323', '#242424'];", "a.js")
+        self.good("S09", f"const palette = [{self.sampled((100, 100, 100), (130, 130, 130), 30)}];", "a.js")
+
+
+class TestAttributionAcrossFiles(Case):
+    def test_control_added_in_another_file(self):
+        off = map_lint.Source("map.js", "new maplibregl.Map({attributionControl: false});")
+        back = map_lint.Source("controls.js", "map.addControl(new maplibregl.AttributionControl({compact: true}));")
+        self.assertEqual(len(a11y_rules("new maplibregl.Map({attributionControl: false});", "C01", "map.js")), 1)
+        self.assertEqual([f for f in map_lint.lint_sources([off, back]) if f["rule"] == "C01"], [])
+
+    def test_openlayers_control(self):
+        self.good("C01", "defaults({attribution: false}).extend([new ol.control.Attribution({collapsible: false})]);", "a.js")
+
+    def test_tile_layer_options_in_a_variable(self):
+        self.good("C01", "L.tileLayer(url, opts).addTo(map);", "a.js")
+        self.bad("C01", "L.tileLayer(url).addTo(map);", "a.js")
+
+
+class TestPersonalFieldNames(Case):
+    def test_names_with_a_suffix(self):
+        for expr in ("feature.properties.phone_number", "feature.properties.emailAddress", "feature.properties.owner_id",
+                     "feature.properties['contact_person']", "feature.get('mobile_no')"):
+            self.bad("I11", f"p.textContent = {expr};", "a.js")
+
+    def test_not_feature_data_or_not_a_name(self):
+        self.good("I11", "fd.append('x', form.get('email'));", "a.js")
+        self.good("I11", "label.textContent = params.get('email');", "a.js")
+        self.good("I11", "p.textContent = feature.properties.telemetry;", "a.js")
+
+
+class TestSourceLines(unittest.TestCase):
+    def test_unicode_line_separators_do_not_shift_lines(self):
+        text = "var s = 'a b';\np.textContent = feature.properties.phone;"
+        self.assertEqual([(f["rule"], f["line"]) for f in map_lint.lint_text(text, "a.js")], [("I11", 2)])
+        text = "var s = 'a b';\n// gis-lint: ignore[I11] caseworkers only\np.textContent = feature.properties.phone;"
+        self.assertEqual(map_lint.lint_text(text, "a.js"), [])
+
+    def test_crlf_ignore_comment(self):
+        text = "// gis-lint: ignore[I11] caseworkers only\r\np.textContent = feature.properties.phone;\r\n"
+        self.assertEqual(map_lint.lint_text(text, "a.js"), [])
+
+
+class TestScanRoot(unittest.TestCase):
+    def test_root_under_a_skipped_folder_name_is_still_scanned(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "build" / "app" / "src"
+            (root / "node_modules").mkdir(parents=True)
+            (root / "a.js").write_text("x", encoding="utf-8")
+            (root / "node_modules" / "b.js").write_text("x", encoding="utf-8")
+            self.assertEqual([f.name for f in map_lint.collect([root])], ["a.js"])
+
+
 class TestRampsFromPage(unittest.TestCase):
     """--ramps: colours read from a rendered legend (rgb() strings as getComputedStyle returns them)."""
 

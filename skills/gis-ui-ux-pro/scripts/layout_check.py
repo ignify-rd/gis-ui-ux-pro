@@ -72,15 +72,28 @@ PROBE = r"""
     return null;
   };
   // Off screen because the page or a panel scrolls (a map below the fold on a phone) is reached by
-  // scrolling, not lost: only info. Off screen with nothing to scroll is the defect.
+  // scrolling, not lost: only info. Off screen with nothing to scroll to it is the defect: a fixed element
+  // never moves, and each axis it is off on needs a scroller that can scroll that way and whose content holds it
+  // (left:-9999px sits before the scroll origin, so vertical scrolling never gets there).
+  // ponytail: does not check that the scroller itself is on screen.
   const scrollReach = el => {
-    for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
-      const s = getComputedStyle(e);
-      if (/(auto|scroll)/.test(s.overflowY + ' ' + s.overflowX) && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) return true;
-    }
-    const d = document.scrollingElement || document.documentElement;
-    const locked = [document.documentElement, document.body].some(e => getComputedStyle(e).overflowY === 'hidden');
-    return !locked && (d.scrollHeight > H + 1 || d.scrollWidth > W + 1);
+    const r = el.getBoundingClientRect();
+    for (let e = el; e && e !== document.documentElement; e = e.parentElement) if (getComputedStyle(e).position === 'fixed') return false;
+    const reach = x => {
+      const can = (ov, size, view) => /(auto|scroll)/.test(ov) && size > view + 1;
+      const at = (box, scroll) => x ? r.left - box.left + scroll : r.top - box.top + scroll, len = x ? r.width : r.height;
+      for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+        const s = getComputedStyle(e), total = x ? e.scrollWidth : e.scrollHeight;
+        if (!can(x ? s.overflowX : s.overflowY, total, x ? e.clientWidth : e.clientHeight)) continue;
+        const p = at(e.getBoundingClientRect(), x ? e.scrollLeft : e.scrollTop);
+        if (p >= 0 && p + len <= total + 1) return true;
+      }
+      const d = document.scrollingElement || document.documentElement;
+      const locked = [document.documentElement, document.body].some(e => /(hidden|clip)/.test(x ? getComputedStyle(e).overflowX : getComputedStyle(e).overflowY));
+      const p = at({ left: 0, top: 0 }, x ? scrollX : scrollY);
+      return !locked && p >= 0 && p + len <= (x ? d.scrollWidth : d.scrollHeight) + 1;
+    };
+    return (!(r.left < 0 || r.right > W) || reach(true)) && (!(r.top < 0 || r.bottom > H) || reach(false));
   };
   if (map) {
     const attr = [...document.querySelectorAll(ATTR)].filter(vis);
@@ -119,9 +132,13 @@ PROBE = r"""
 
   // Text size and clipping, one finding per element.
   // Screen-reader-only text (sr-only: 1px box, clip or clip-path) is meant to be invisible: neither small nor cut off.
+  // A 1px box hides text only when it is the text's own element or clips what is inside it (overflow not visible);
+  // display:contents and zero-size anchors have a 0x0 rect but clip nothing.
   const srOnly = el => { for (let e = el; e && e !== document.body; e = e.parentElement) {
     const r = e.getBoundingClientRect(), s = getComputedStyle(e);
-    if (r.width <= 1 || r.height <= 1 || /rect\(0(px)?,?\s*0(px)?,?\s*0/.test(s.clip) || s.clipPath === 'inset(50%)') return true; } return false; };
+    const tiny = r.width <= 1 || r.height <= 1;
+    if ((tiny && (e === el || s.overflowX !== 'visible' || s.overflowY !== 'visible')) ||
+        /rect\(0(px)?,?\s*0(px)?,?\s*0/.test(s.clip) || s.clipPath === 'inset(50%)') return true; } return false; };
   const small = new Map(), clipped = new Set();
   const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = tw.nextNode(); n; n = tw.nextNode()) {
@@ -210,7 +227,17 @@ FOCUS_JS = r"""
     for (const el of document.querySelectorAll('*')) window.__gisLook.set(el, look(el));
     return null;
   }
-  const el = document.activeElement;
+  // document.activeElement stays the host of a shadow root (or the iframe) while Tab moves through the controls inside it.
+  const deep = () => {
+    let e = document.activeElement;
+    while (e) {
+      const n = e.shadowRoot ? e.shadowRoot.activeElement : e.contentDocument && e.contentDocument.activeElement;
+      if (!n || n === n.ownerDocument.body || n === n.ownerDocument.documentElement) return e;
+      e = n;
+    }
+    return null;
+  };
+  const el = deep();
   if (!el || el === document.body || el === document.documentElement) return { name: null };
   const before = window.__gisLook.get(el);
   // key tells elements apart that share a name (tab links with the same classes); name is for the report
@@ -241,14 +268,16 @@ def numbers_in(text):
 
 
 def value_matches(want, got):
-    """True when got shows want: numerically for numbers ('1,234 open' shows 1234), else as normalised text."""
+    """True when got shows want. A number is the first number of the widget text ('1,234 open' shows 1234;
+    '12 open · 3 overdue' does not show 3). Text is matched as a whole phrase ('3 requests' is not in '13 requests')."""
     if isinstance(want, bool) or isinstance(got, bool):
         return str(want).lower() == str(got).lower()
     if isinstance(want, (int, float)) or re.fullmatch(r"\s*-?[\d,.   ]+\s*", str(want)):
         target = numbers_in(want) if not isinstance(want, (int, float)) else [float(want)]
-        return bool(target) and any(abs(n - target[0]) < 1e-9 for n in numbers_in(got))
+        shown = numbers_in(got)[:1]
+        return bool(target and shown) and abs(shown[0] - target[0]) < 1e-9
     norm = lambda s: re.sub(r"\s+", " ", str(s)).strip()  # noqa: E731
-    return norm(want) in norm(got)
+    return re.search(r"(?<![\w.,])" + re.escape(norm(want)) + r"(?!\w)", norm(got)) is not None
 
 
 def load_expect_file(path):
@@ -421,16 +450,16 @@ def check(url, sizes, clicks, wait, wait_for, min_font, shots, settle, expects=(
             rep["findings"] += check_expect(page, expects)
             if expect_file:
                 rep["findings"] += check_expect_file(page, expect_file)
-            if a11y:
-                rep["findings"] += check_a11y(page)
-            rep["findings"].sort(key=lambda f: SEVERITY.index(f["severity"]))
-            if shots:
+            if shots:  # before --a11y: the Tab walk scrolls panels and the page and leaves a focus ring
                 Path(shots).mkdir(parents=True, exist_ok=True)
                 rep["screenshot"] = str(Path(shots) / f"layout-{w}x{h}.png")
                 page.screenshot(path=rep["screenshot"])
                 more = extra_shots(page, rep["screenshot"][:-4], blur, cvd)
                 if more:
                     rep["extra_screenshots"] = more
+            if a11y:
+                rep["findings"] += check_a11y(page)
+            rep["findings"].sort(key=lambda f: SEVERITY.index(f["severity"]))
             reports.append(rep)
             page.close()
         browser.close()

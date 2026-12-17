@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!-- Small text under a display:contents wrapper and under a zero-size anchor is visible and measured; real sr-only text is not. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>small text under zero-size wrappers</title>
+<style>
+  body { margin: 0; font: 16px system-ui, sans-serif; }
+  .small { font-size: 9px; }
+  .anchor { position: absolute; top: 120px; left: 10px; width: 0; height: 0; }
+  .anchor span { white-space: nowrap; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+</style>
+</head>
+<body>
+<div style="display: contents"><p class="small">wrapped legend text</p></div>
+<div class="anchor"><span class="small">anchored legend text</span></div>
+<div class="sr-only"><span class="small">hidden for sighted users</span></div>
+</body>
+</html>
