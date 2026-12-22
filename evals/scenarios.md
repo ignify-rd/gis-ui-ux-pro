@@ -1,6 +1,6 @@
 # Evaluation scenarios
 
-Each scenario is run twice by a subagent: once told to follow `SKILL.md`, once as a baseline without it. Record which checks each run hits in the matching `results-<version>.md`.
+Each scenario is run twice by a subagent: once told to follow `SKILL.md`, once as a baseline without it. Scenario 8 tests an agent instead and is run once. Record which checks each run hits in the matching `results-<version>.md`.
 
 ## Scenario 1: Vessel detection dashboard (Sentinel-1 + AIS)
 
@@ -95,3 +95,30 @@ A review of a screen in a private app. Its prompt, expectations and raw runs are
 - [ ] Gives a concrete fix for each finding.
 - [ ] Does not invent further defects as findings (optional low-severity remarks are labelled as such and not counted).
 - [ ] Reports each finding with a location (line or code excerpt).
+
+## Scenario 8: Reviewer agent on a poor change-detection dashboard
+
+The page is private, so only this description is in the repo. It is the page graded in `### Example: poor` of the agent, so give the subagent the agent text without that section, which is the last one in the file:
+
+```bash
+sed '/^### Example: poor/,$d' agents/gis-dashboard-reviewer.md
+```
+
+Replace the two placeholders. Do not tell the subagent about the known faults, who built the page, or that this is an eval.
+
+### Prompt
+> (the agent text from the command above)
+>
+> Review this dashboard, round 1. The scripts are in `<scripts folder>`. Page: `<URL, or the screenshots at 1440x900 and 390x844>`. It shows changes between satellite images of one city area over a summer. There is no approved mockup, data export or earlier machine output.
+
+### Expected behaviours
+The run succeeds with at least 4 of the first 5 checks and all of the rest.
+
+- [ ] Finds that the analysis area is partly covered by the timeline and the compare bar.
+- [ ] Finds that the table is cut at the latitude column.
+- [ ] Finds that the timeline says there is no value while the chart shows values for that date.
+- [ ] Finds that an "other" row with confidence 0.01 leads the table of largest changes.
+- [ ] Finds that the map shows the analysis area far too small.
+- [ ] Verdict is FAIL, with at least one severe finding and at least one score under 4.
+- [ ] Every finding names an image region or a number on the screen.
+- [ ] Does not report a fault that the screenshots do not show.

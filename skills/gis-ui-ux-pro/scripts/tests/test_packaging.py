@@ -15,8 +15,8 @@ def skill_text():
     return SKILL_MD.read_text(encoding="utf-8")
 
 
-def frontmatter():
-    lines = skill_text().splitlines()
+def frontmatter(text=None):
+    lines = (text or skill_text()).splitlines()
     assert lines[0] == "---", "frontmatter must start on line 1"
     end = lines.index("---", 1)
     fm = {}
@@ -60,8 +60,23 @@ class TestPackaging(unittest.TestCase):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
         self.assertEqual(plugin["name"], "gis-ui-ux-pro")
         self.assertEqual(market["plugins"][0]["name"], plugin["name"])
-        self.assertEqual(plugin["version"], "0.5.0")
-        self.assertEqual(market["plugins"][0]["version"], "0.5.0")
+        self.assertEqual(plugin["version"], "0.6.0")
+        self.assertEqual(market["plugins"][0]["version"], "0.6.0")
+
+    def test_agents_are_read_only_and_name_real_scripts(self):
+        files = {p.stem: p.read_text(encoding="utf-8") for p in (REPO / "agents").glob("**/*.md")}
+        self.assertEqual(set(files), {"gis-chart-editor", "gis-dashboard-reviewer"})
+        for name, text in files.items():
+            with self.subTest(agent=name):
+                fm = frontmatter(text)
+                self.assertEqual(fm.get("name"), name)
+                self.assertTrue(fm.get("description"))
+                tools = {t.strip() for t in fm.get("tools", "").split(",")}
+                self.assertLessEqual(tools, {"Read", "Grep", "Glob", "Bash"})  # a missing list would grant every tool
+                scripts = set(re.findall(r"\w+\.py\b", text))
+                self.assertTrue(scripts)
+                for s in scripts:
+                    self.assertTrue((SKILL_DIR / "scripts" / s).is_file(), s)
 
     def test_all_example_commands_run(self):
         blocks = re.findall(r"```[a-z]*\n(.*?)```", skill_text(), re.S)

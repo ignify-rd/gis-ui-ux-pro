@@ -24,7 +24,7 @@ No dependencies beyond Python 3. Works on Windows (Git Bash, PowerShell) and POS
 
 ### Copy into a project
 
-Copy `skills/gis-ui-ux-pro/` into any `.claude/skills/` directory (project or user level). Script paths in SKILL.md use `${CLAUDE_SKILL_DIR}`, so they work in both install modes.
+Copy `skills/gis-ui-ux-pro/` into any `.claude/skills/` directory (project or user level). Script paths in SKILL.md use `${CLAUDE_SKILL_DIR}`, so they work in both install modes. The two agents are not part of that folder; copy `agents/*.md` into `.claude/agents/` as well.
 
 ## CLI usage
 
@@ -40,7 +40,7 @@ python scripts/search.py "flood mapping" --blueprint --persist -o ../my-app -p "
 ```
 
 ```
-search.py QUERY [-d rule|problem|palette|widget|layout|direction]
+search.py QUERY [-d rule|problem|palette|widget|layout|direction|smell|chart]
                 [-s mapbox-maplibre|leaflet|openlayers|deckgl|cesium|ogc] [-n 1..20] [--json] [--full]
 search.py "<problem description>" --blueprint [--intensity subtle|balanced|bold] [--direction ID]
                 [-f markdown|json] [--persist -o DIR -p NAME [--force]]
@@ -87,18 +87,41 @@ python skills/gis-ui-ux-pro/scripts/layout_check.py http://localhost:5173/ --cli
 
 Options: `--sizes 1280x800,1440x900,1920x1080`, `--click SELECTOR` (repeatable, runs before measuring), `--settle MS` (wait up to this long for the network to go idle, default 15000), `--wait MS` (extra wait after that), `--wait-for SELECTOR`, `--min-font PX` (default 12), `--screenshot DIR`, `--json`, `--expect SELECTOR=TEXT`, `--expect-file JSON` (known totals, B10: `{"text": {"#kpi-open": 1234}, "js": [{"label": "features drawn", "expr": "map.queryRenderedFeatures({layers: ['req']}).length", "equals": 3}]}`, numbers compare numerically), `--a11y` (targets under 24x24 px without spacing, Tab stops with no visible focus, focus traps, animations still looping under `prefers-reduced-motion: reduce`). Exit codes: `0` no high/medium findings, `1` findings, `2` bad arguments, `3` Playwright missing, `4` the page or a selector failed. It reads the DOM only, so labels drawn in the map canvas need a look at the screenshot.
 
+On a machine with several Pythons, use the one where `-c "import playwright.sync_api"` succeeds. Exit 3 or 4 means the page was not checked, not that it passed.
+
+### Data profile and chart lint (stdlib)
+
+```bash
+python skills/gis-ui-ux-pro/scripts/data_profile.py results.csv    # columns, gaps, and the questions the table can answer
+python skills/gis-ui-ux-pro/scripts/chart_lint.py report.json      # chart, ranking and composition blocks against rules G02-G16
+```
+
+Both read a file or `-` for stdin and take `--json`. `chart_lint.py` needs blocks with rows, not a spec without data; it exits 1 on findings at or above `--fail-on` (default `medium`). Both exit 2 on unreadable input.
+
+## Agents
+
+Both are read-only and return text. They also work as a plain prompt in a fresh session of another host.
+
+| Agent | When | Give it | Returns |
+|---|---|---|---|
+| `gis-chart-editor` | before drawing | result tables, draft tiles or spec | per tile: question, message, keep / change / drop, rule id, missing data |
+| `gis-dashboard-reviewer` | once the page runs | URL, approved mockup, data, machine-check output, round | verdict, four scores from 1 to 5, findings with evidence |
+
+A page passes with no severe finding and every score at 4 or more. After 3 fix rounds the user decides. Machine checks block, the agents advise, the user approves.
+
 ## Data
 
 All files live in `skills/gis-ui-ux-pro/data/`. Rule-like rows carry `evidence`: `sourced` (copied from the cited `source_url`) or `synth` (synthesized guidance, not a single-source fact).
 
 | File | Domain / flag | Rows |
 |---|---|---|
-| `rules.csv` | `-d rule` | 141 (accessibility 14, controls 11, symbology 21, layers 10, interaction 16, temporal 10, eo 10, widgets 13, dashboard 15, layout 12, performance 9) |
-| `smells.csv` | `-d smell` | 24 (visible anti-pattern, the fix, rule ids) |
-| `problems.csv` | `-d problem`, `--blueprint` | 30 (each with a dashboard contract) |
+| `rules.csv` | `-d rule` | 158 (accessibility 14, controls 11, symbology 21, layers 10, interaction 16, temporal 10, eo 10, widgets 13, dashboard 15, charts 17, layout 12, performance 9) |
+| `smells.csv` | `-d smell` | 31 (visible anti-pattern, the fix, rule ids) |
+| `charts.csv` | `-d chart`, blueprint Chart plan | 20 (which chart answers a question, its limits, what to use instead) |
+| `problems.csv` | `-d problem`, `--blueprint` | 31 (each with a dashboard contract) |
 | `palettes.csv` | `-d palette` | 33 |
 | `widgets.csv` | `-d widget` | 37 |
-| `layouts.csv` | `-d layout` | 9 |
+| `layouts.csv` | `-d layout` | 10 |
 | `directions.csv` | `-d direction`, blueprint Signature | 12 |
 | `stacks/mapbox-maplibre.csv` | `-s mapbox-maplibre` | 20 |
 | `stacks/leaflet.csv` | `-s leaflet` | 13 |
@@ -107,7 +130,7 @@ All files live in `skills/gis-ui-ux-pro/data/`. Rule-like rows carry `evidence`:
 | `stacks/cesium.csv` | `-s cesium` | 9 |
 | `stacks/ogc.csv` | `-s ogc` (WMS/WFS/WMTS clients) | 8 |
 
-Problem ids: object-detection, maritime-awareness, land-change, surface-water-drought, flood, ground-deformation, wildfire, deforestation, oil-spill, crop-health, urban-planning, infrastructure-network, disaster-response, air-quality-heat, fleet-tracking, site-suitability, demographic-choropleth, real-estate, public-health, mining, coastal-erosion, crime-mapping, service-requests, asset-survey, parcel-registry, enforcement-casework, data-catalog, vegetation-cover-admin, hazard-site-screening, weather-monitoring.
+Problem ids: object-detection, maritime-awareness, land-change, surface-water-drought, flood, ground-deformation, wildfire, deforestation, oil-spill, crop-health, urban-planning, infrastructure-network, disaster-response, air-quality-heat, fleet-tracking, site-suitability, demographic-choropleth, real-estate, public-health, mining, coastal-erosion, crime-mapping, service-requests, asset-survey, parcel-registry, enforcement-casework, data-catalog, vegetation-cover-admin, hazard-site-screening, weather-monitoring, sar-wind-field.
 
 Direction ids: civic-paper, field-atlas, night-ops, signal-track, orbital-lightbox, newsroom-story, canvas-studio, analytic-glow, living-atmosphere, conservation-signal, urban-twin, heritage-atlas.
 
@@ -129,7 +152,7 @@ Map products tend to look alike. The skill gives each one a distinct but familia
 - **Signature zones** - basemap recipe, panel surface, type pair (open-licensed fonts), one accent, motion, marker grammar and exactly one hero element.
 - **Intensity** - `subtle` (public and civic), `balanced` (ops and analyst tools), `bold` (pre-sales, story, events). Each problem has a default; `--intensity` overrides it.
 
-The blueprint's Signature section suggests two directions plus a safe `subtle` baseline, the locked conventions, a token table, the hero element with variations, and a short user-test plan. All suggested fonts are SIL Open Font License. The signature never recolours data or moves controls, and removing it leaves a fully usable app. In Claude, the skill runs a short discovery (at most 3 questions), presents the directions with text sketches, can produce an optional single-file MapLibre + OpenFreeMap mock (or hand the tokens to `impeccable`), and self-critiques before delivering.
+The blueprint's Signature section suggests two directions plus a safe `subtle` baseline, the locked conventions, a token table, the hero element with variations, and a short user-test plan. All suggested fonts are SIL Open Font License. The signature never recolours data or moves controls, and removing it leaves a fully usable app. In Claude, the skill profiles the real data, runs a short discovery (at most 3 questions), presents the directions with text sketches, builds a mockup from the project's own components (or, when there are none, a single-file MapLibre + OpenFreeMap page), and checks the built page against it before delivering.
 
 ## Contributing
 

@@ -1,4 +1,20 @@
-## Unreleased
+## 0.6.0 - 2026-12-22
+
+### Added
+
+- Chart knowledge: `data/charts.csv` (20 chart types by question, with limits and a fallback), `-d chart`, rule category `charts` with G01-G17 (158 rules total), smells M25-M31 (31 total), layout `tiled-report` (10 total). Each playbook question names its chart, and the blueprint prints a Chart plan.
+- `scripts/data_profile.py`: profiles a result table (types, empty and constant columns, dates and gaps) and lists the questions it can answer.
+- `scripts/chart_lint.py`: checks chart, ranking and composition blocks against the chart rules; `--json`, `--fail-on`.
+- Agent `gis-chart-editor`: keep, change or drop per planned tile, from the real data, with rule ids and missing data.
+- Agent `gis-dashboard-reviewer`: grades the running page from screenshots at three sizes against the approved mockup and the data; four scores with anchors, graded examples, evidence required, at most 3 fix rounds.
+- `evals/scenarios.md` scenario 8: the reviewer on a dashboard with known faults.
+
+### Changed
+
+- SKILL.md design workflow: starts from a profile of the real data; mockups use the project's own components and real results, and invented data only when nothing exists, labelled; the built page is compared with the approved mockup; machine checks block, agents advise, the user approves; a `layout_check.py` that could not run is not a pass.
+- Plugin and marketplace version 0.6.0.
+
+## 0.5.0 - 2026-12-17
 
 ### Added
 
