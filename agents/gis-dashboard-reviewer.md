@@ -68,7 +68,7 @@ The first run gives the first screen and the machine findings. The second only s
 - **Contradiction**: a text, number, chart, map or the data disagree about the same thing.
 - **Hidden**: part of the main subject or of a result is covered, or content is cut off and nothing on the screen shows that there is more.
 - **Too small**: what is visible of the main subject takes less than about half of both the width and the height of its own frame, or its results are too small to make out.
-- **False lead**: a weak, partial or unclassified result has the first or largest place and no mark says so.
+- **False lead**: a weak or partial result has the first or largest place and no mark says so, for example very low confidence in first place. The label "Other" is itself a mark: "Other" as the largest part is moderate.
 
 Judge the page at rest. That a panel can be closed, a map dragged or a table scrolled does not lower the grade, and neither does an explanation the page does not give, such as "it may cover another period".
 

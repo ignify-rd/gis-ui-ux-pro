@@ -36,7 +36,6 @@ All were confirmed with the data.
 - The covered analysis area was not reported at the main size.
 - Two machine findings stayed open, because a screenshot cannot confirm them.
 - One example in the prompt shows a legend that covers part of the study area. That makes the first check easier.
-- One run on one page: this says nothing about how often the agent agrees with itself, or whether it passes a good page.
 
 ## Fixes made after the run
 
@@ -46,4 +45,22 @@ All were confirmed with the data.
 
 ## Second page
 
-Not run yet
+One run by a fresh subagent (model Sonnet) on a live wind dashboard that is not among the calibration examples. It used the complete reviewer text at commit `dbb9728`, with the fixes above, the page at three sizes and the data behind it. There was no mockup. After this run, one line was added about "Other" as the largest part.
+
+**Verdict of the agent: FAIL.** Scores: design 2, distinctness 3, craft 2, usability 2. It reported 13 findings: 4 severe, 8 moderate, 1 minor.
+
+The four severe findings:
+
+- The legend and the timeline cover the study area at every size.
+- The study area takes 37% of the map's width and 46% of its height.
+- In a bar chart of the share of strong wind, the line for the selected day has the colour of the bars and full height. It reads as a peak of 28% on a day with the value 0. The real maximum is 25.7%, on another day.
+- The timeline counts 38 dates. The period has 30 days, 29 of them with data: radar days are counted twice.
+
+Checked by hand: all four severe findings and five of the moderate ones, on the 1440x900 shot, against the data, or both. No false finding was seen among them. Not confirmed by hand: three moderate findings and the minor one, which are judgements that the shot supports. One machine finding about keyboard focus stays open, because a screenshot cannot settle it.
+
+Covered and too small study areas were graded severe this time. On the first page the small area was moderate.
+
+## Limits
+
+- One run per page, so how often the agent agrees with itself is unknown.
+- Both pages were poor. Whether the agent passes a good page is still untested.
