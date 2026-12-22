@@ -135,7 +135,7 @@ Generated from `data/rules.csv` and `data/smells.csv`. Tick each item while audi
 - [ ] Do stacked and clustered bars hold at most four categories? (G05, medium)
 - [ ] Is every pie five parts or fewer, with one dominant and a meaningful whole? (G06, medium)
 - [ ] Are bars sorted by value, or in a natural order? (G08, medium)
-- [ ] Does every chart have at least 3 points or items? (G11, medium)
+- [ ] Does every trend or comparison chart have at least 3 points or items? (G11, medium)
 - [ ] Does every histogram hold about 20 values or more? (G12, low)
 
 ## Layout
@@ -188,7 +188,7 @@ Spot the smell on the screen, then apply the fix; the rules hold the reason.
 | Round axis ticks that stop below the largest value | Ticks that cover the data range; bars never cross the top gridline | B03; B02 |
 | The headline numbers or the flagged area need scrolling at 1440x900 | Fit the KPIs and the map region with the problems in one screen | B14 |
 | The action for a flagged item sits in a menu or another page | The flagged row and popup carry the next step (confirm, assign, notify) | I17; B09 |
-| A chart with a single point or bar | The number with its comparison | G11 |
+| A trend or comparison chart with a single point or bar | The number with its comparison | G11 |
 | A bar chart whose axis does not start at zero | Start at zero; use a line or dot plot if zero hides the change | G03 |
 | Two y-axes on one chart | Two charts stacked on a shared x-axis, each with its own y-axis | G10 |
 | A pie or donut with many slices | A sorted horizontal bar or a share bar with the small classes grouped | G06; G07 |

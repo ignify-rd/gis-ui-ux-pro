@@ -3,7 +3,8 @@
 COLUMNS = {
     "rule": ["id", "category", "name", "keywords", "do", "dont", "why", "severity",
              "evidence", "source_url", "checklist", "code_good", "code_bad"],
-    "problem": ["id", "name", "keywords", "user_questions", "layers_default_on",
+    # chart_ids: one chart id per user question, by position; an empty entry means no chart
+    "problem": ["id", "name", "keywords", "user_questions", "chart_ids", "layers_default_on",
                 "layers_default_off", "symbology", "widgets", "temporal", "interactions",
                 "alerts", "pitfalls", "data_sources", "examples", "layout_id",
                 "palette_ids", "rule_ids", "evidence", "source_url", "direction_ids",
@@ -23,7 +24,7 @@ COLUMNS = {
     "stack": ["id", "category", "guideline", "keywords", "do", "dont", "code_good",
               "code_bad", "severity", "docs_url"],
     "smell": ["id", "smell", "instead", "rule_ids", "keywords"],
-    # max_series, max_parts and min_points (dates, items or values) are integers; empty means no limit
+    # Integer limits, empty = none. min_points counts dates, items or values; parts for share-bar/donut; periods for stacked-column
     "chart": ["id", "name", "question", "keywords", "data_shape", "intent", "max_series",
               "max_parts", "min_points", "use_when", "avoid_when", "instead", "eo_example",
               "rule_ids", "evidence", "source_url"],

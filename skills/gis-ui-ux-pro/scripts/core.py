@@ -146,10 +146,7 @@ def search(query, domain=None, n=3, data_dir=DATA_DIR, stack=None):
         auto = True
     rows = load_rows(domain, data_dir, stack)
     toks = normalize(query)
-    # every problem is about maps; question filler words do not pick a chart
-    noise = {"problem": {"map"},
-             "chart": {"what", "which", "how", "does", "do", "who", "when", "my", "data", "will", "each", "over"}
-             }.get(domain, set())
+    noise = {"map"} if domain == "problem" else set()  # every problem is about maps
     toks = [t for t in toks if t not in noise]
     hits = []
     if toks and rows:

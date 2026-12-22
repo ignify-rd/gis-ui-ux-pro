@@ -50,6 +50,12 @@ class TestBlueprint(unittest.TestCase):
         self.assertIn("## Dashboard contract (synth default)\nGlance: Where is water rising now?", md)
         self.assertIn("\nFlow:\n1. open map", md)
 
+    def test_chart_plan_renders_curated_chart_or_none(self):
+        md = blueprint.render_markdown(blueprint.build_blueprint("flood river gauge", FIX))
+        self.assertIn("- Where is water rising? \u2192 Line chart [CH-01]", md)
+        md = blueprint.render_markdown(blueprint.build_blueprint("insar subsidence velocity", FIX))
+        self.assertIn("- Which areas are sinking? \u2192 no chart", md)
+
     def test_render_without_contract(self):
         import csv
         import shutil

@@ -47,10 +47,24 @@ class TestRelevance(unittest.TestCase):
         screen = blueprint.build_blueprint("land cover change", core.DATA_DIR)
         self.assertEqual(screen["layout"]["id"], "tiled-report")
         slots = {s["slot"]: s["widgets"] for s in screen["screen"]["slots"]}
-        self.assertIn("verdict", slots)
-        self.assertTrue(slots["composition"])
+        for name in ("verdict", "kpi-strip", "composition"):
+            self.assertTrue(slots[name], name)
+        self.assertFalse(any("fallback" in w for w in slots["list"]), slots["list"])
         self.assertEqual(screen["screen"]["unplaced"], [])
-        self.assertIn("transition-flow", [c["chart"]["id"] for c in screen["charts"] if c["chart"]])
+        self.assertEqual(self.chart_ids(screen), ["diverging-bar", "transition-flow", "ranked-bar"])
+
+    @staticmethod
+    def chart_ids(bp):
+        return [c["chart"]["id"] if c["chart"] else None for c in bp["charts"]]
+
+    def test_chart_plan_is_curated_per_question(self):
+        rows = {r["id"]: r for r in core.load_rows("problem")}
+        plan = lambda pid: self.chart_ids({"charts": blueprint.build_charts(rows[pid])})
+        self.assertEqual(plan("maritime-awareness")[0], "symbol-map")
+        self.assertEqual(plan("ground-deformation"), ["symbol-map", "line", "table"])
+        self.assertEqual(plan("sar-wind-field"), ["wind-rose", None, "symbol-map"])
+        self.assertEqual(plan("data-catalog"), ["table", None, None, None])
+        self.assertEqual(plan("hazard-site-screening")[2], None)
 
 
 if __name__ == "__main__":

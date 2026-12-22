@@ -189,13 +189,10 @@ def build_signature(problem, data_dir=DATA_DIR, intensity=None, direction_id=Non
 
 
 def build_charts(problem, data_dir=DATA_DIR):
-    """One candidate chart per user question; None when nothing matches."""
-    out = []
-    for q in split_list(problem.get("user_questions", "")):
-        hits = search(q, "chart", 1, data_dir)["hits"]
-        chart = {k: v for k, v in hits[0].items() if k != "_score"} if hits else None
-        out.append({"question": q, "chart": chart})
-    return out
+    """The curated chart per user question; None where the question needs no chart."""
+    ids = problem.get("chart_ids", "").split(";")  # positional, so empty entries count
+    return [{"question": q, "chart": get_by_id("chart", i.strip(), data_dir) if i.strip() else None}
+            for q, i in zip(split_list(problem.get("user_questions", "")), ids)]
 
 
 def build_blueprint(description, data_dir=DATA_DIR, intensity=None, direction_id=None):
@@ -312,7 +309,7 @@ def _render_charts(charts):
     for item in charts:
         c, q = item["chart"], item["question"]
         if not c:
-            out.append(f"- {q} → no match (search `-d chart` with the data shape, or show no chart)")
+            out.append(f"- {q} → no chart")
             continue
         limits = ", ".join(f"{label} {c[col]}" for col, label in
                            (("max_series", "max series"), ("max_parts", "max parts"), ("min_points", "min points"))

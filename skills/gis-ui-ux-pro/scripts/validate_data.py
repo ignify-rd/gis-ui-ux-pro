@@ -129,6 +129,13 @@ def validate(data_dir=DATA_DIR):
 
         def bad(col, msg, pid=pid):
             errs.append(f"problems.csv [{pid}] {col}: {msg}")
+        charts = [c.strip() for c in pr["chart_ids"].split(";")]
+        asked = len(split_list(pr["user_questions"]))
+        if len(charts) != max(asked, 1):
+            bad("chart_ids", f"{len(charts)} entries for {asked} user_questions")
+        for c in charts:
+            if c and c not in ids.get("chart", ()):
+                bad("chart_ids", f"unknown chart id {c!r}")
         q = pr["glance_question"].strip()
         if not q:
             bad("glance_question", "required")

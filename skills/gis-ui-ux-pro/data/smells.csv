@@ -23,7 +23,7 @@ M21,A sparkline under a KPI that tracks a different quantity,Put the sparkline u
 M22,Round axis ticks that stop below the largest value,Ticks that cover the data range; bars never cross the top gridline,B03;B02,axis ticks stop below max bars overflow gridline
 M23,The headline numbers or the flagged area need scrolling at 1440x900,Fit the KPIs and the map region with the problems in one screen,B14,scrolling headline above the fold one screen
 M24,The action for a flagged item sits in a menu or another page,"The flagged row and popup carry the next step (confirm, assign, notify)",I17;B09,action menu another page flagged item next step
-M25,A chart with a single point or bar,The number with its comparison,G11,single point chart one bar lone value
+M25,A trend or comparison chart with a single point or bar,The number with its comparison,G11,single point chart one bar lone value
 M26,A bar chart whose axis does not start at zero,Start at zero; use a line or dot plot if zero hides the change,G03,truncated bar axis not zero baseline
 M27,Two y-axes on one chart,"Two charts stacked on a shared x-axis, each with its own y-axis",G10,dual axis two y secondary combo
 M28,A pie or donut with many slices,A sorted horizontal bar or a share bar with the small classes grouped,G06;G07,pie donut many slices categories legend

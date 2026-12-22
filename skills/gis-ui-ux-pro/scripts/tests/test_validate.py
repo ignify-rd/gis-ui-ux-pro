@@ -172,6 +172,12 @@ class TestValidate(unittest.TestCase):
         d = self.mutated("charts.csv", ",L-01,", ",L-99,")
         self.one_error(d, "charts.csv [CH-01] rule_ids")
 
+    def test_problem_chart_ids(self):
+        d = self.mutated("problems.csv", ",CH-01,", ",CH-99,")
+        self.one_error(d, "problems.csv [flood-monitoring] chart_ids: unknown chart id 'CH-99'")
+        d = self.mutated("problems.csv", ",CH-01,", ",CH-01;,")
+        self.one_error(d, "problems.csv [flood-monitoring] chart_ids: 2 entries for 1")
+
 
 if __name__ == "__main__":
     unittest.main()
