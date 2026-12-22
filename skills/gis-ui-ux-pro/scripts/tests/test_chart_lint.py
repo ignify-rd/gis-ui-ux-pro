@@ -79,6 +79,25 @@ class TestRegressions(unittest.TestCase):
         rows = [{"vessels": 4, "scenes": 2}, {"vessels": 0, "scenes": 0}, {"vessels": 6, "scenes": 1}]
         self.assertEqual(rules(line(rows, "vessels", "scenes")), ["G14"])
 
+    def test_plotted_observed_values_are_a_measure_not_coverage(self):
+        for modelled in (1.2, 0):
+            rows = [{"observed": o, "modelled": m} for o, m in ((3, 2.5), (0, modelled), (4, 3))]
+            block = line(rows, "observed", "modelled")
+            self.assertEqual(rules(block), [], modelled)
+            self.assertEqual(rules({**block, "kind": "bar", "intent": "compare"}), [], modelled)
+        rows = [{"area_ha": 4, "observed": True}, {"area_ha": 0, "observed": False}, {"area_ha": 5, "observed": True}]
+        self.assertEqual(rules(line(rows, "area_ha", "observed")), ["G14"])
+
+    def test_compound_ordinal_labels(self):
+        for labels in (["Medium-high", "Low", "High"], ["Low (0-10)", "High (20-30)", "Medium (10-20)"],
+                       ["Jan-2026", "Feb-2026", "Mar-2026"], ["Class A", "Class B", "Class C"]):
+            self.assertEqual(rules(bar(labels)), [], labels)
+
+    def test_camel_case_detection_names(self):
+        for name, expected in (("vesselCount", ["G13"]), ("shipCount", ["G13"]), ("detectionCount", ["G13"]),
+                               ("departmentsCount", []), ("DEPARTMENTS_COUNT", []), ("relationship", [])):
+            self.assertEqual(rules(line([{name: v} for v in (3, 4, 5)], name)), expected, name)
+
     def test_more_coverage_names(self):
         for column, unobserved, seen in (("valid_fraction", 0, 0.9), ("clear_fraction", 0, 1),
                                          ("cloud_fraction", 1, 0.2), ("observed", False, True), ("observed", 0, 3)):

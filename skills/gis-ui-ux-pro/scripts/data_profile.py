@@ -24,7 +24,7 @@ from core import load_rows
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$")
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
-ID_NAME = re.compile(r"(^|_)(id|uuid|guid|fid)$|(?-i:[a-z]Id$)", re.I)
+ID_NAME = re.compile(r"(^|_)(id|uuid|guid|fid|objectid|osmid)$|(?-i:[a-z]I[Dd]$)", re.I)
 YEAR_NAME = re.compile(r"(^|_)year$", re.I)
 GEO_NAMES = {"lon": (re.compile(r"(^|_)(lon|lng|longitude)$", re.I), 180), "lat": (re.compile(r"(^|_)(lat|latitude)$", re.I), 90)}
 DIRECTION_NAME = re.compile(r"(^|_)(bearing|direction|heading|azimuth)(_|$)|^wind_dir", re.I)

@@ -63,6 +63,12 @@ class TestProfile(unittest.TestCase):
         self.assertEqual(types, {"pixels_valid": "integer", "humid": "integer", "paid": "integer", "grid": "integer",
                                  "vesselId": "id", "zone_ID": "id"})
 
+    def test_more_id_spellings(self):
+        names = ("OBJECTID", "objectid", "osmid", "vesselID")
+        rows = [{k: i for k in names} for i in (1, 2, 3)]
+        types = {c["name"]: c["type"] for c in data_profile.profile(*data_profile.parse(json.dumps(rows)))["columns"]}
+        self.assertEqual(types, dict.fromkeys(names, "id"))
+
     def test_year_is_a_time_axis(self):
         report = data_profile.profile(*data_profile.parse("year,area_ha\n2023,4.5\n2024,5\n2025,7\n"))
         self.assertEqual(by_name(report)["year"]["type"], "year")

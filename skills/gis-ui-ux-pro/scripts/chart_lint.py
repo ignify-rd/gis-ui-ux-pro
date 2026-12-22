@@ -41,13 +41,15 @@ FITS = {"line": {"trend"}, "bar": {"trend", "compare", "share", "distribution"},
 PERIOD_RE = re.compile(r"^\d{4}-(\d{2}|W\d{2})$")
 COVERAGE = re.compile(r"^((valid|clear|coverage)(_pct|_percent|_frac|_fraction|_share)?|observed|(n_)?(observations|scenes|passes|images))$", re.I)
 CLOUD = re.compile(r"^cloud(_cover)?(_pct|_percent|_frac|_fraction)?$", re.I)
-DETECTIONS = re.compile(r"(?<![a-z])(detect(ed|ions?)|vessels?|ships?|plumes?|events?|alerts?|fires?|arriv(ed|als?)|depart(ed|ures?))(?![a-z])", re.I)
+DETECTIONS = re.compile(r"(?<![a-z])(detect(ed|ions?)|vessels?|ships?|plumes?|events?|alerts?|fires?|arriv(ed|als?)|depart(ed|ures?))"
+                        r"((?![a-z])|(?-i:(?=[A-Z][a-z])))", re.I)  # word end, or a camelCase hump
 PERCENT_KEY = re.compile(r"(^|_)(pct|percent|share)(_|$)", re.I)
 ORDINAL = re.compile(  # whole labels with a natural order: number-led classes, months, weekdays, size classes
-    r"\W*\d.*|(under|over|above|below|up to|less than|more than) \d.*|(class|grade|level|tier|stage|category) \d+"
-    r"|(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)( \d{4})?"
+    r"\W*\d.*|(under|over|above|below|up to|less than|more than) \d.*|(class|grade|level|tier|stage|category) (\d+|[a-z])"
+    r"|(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)([ -]\d{4})?"
     r"|mon(day)?|tue(s(day)?)?|wed(nesday)?|thu(r(s(day)?)?)?|fri(day)?|sat(urday)?|sun(day)?"
-    r"|(very )?(low|medium|moderate|high|small|large)( (density|confidence|risk|severity|vegetation))?", re.I)
+    r"|(very )?(low|medium|moderate|high|small|large)([ -](low|medium|moderate|high|small|large))?"
+    r"( (density|confidence|risk|severity|vegetation))?( \([^)]*\d[^)]*\))?", re.I)
 
 
 def num(v):
@@ -155,9 +157,11 @@ def check_block(block, add, charts):
         add("G09", "high", "Line joins the points across a missing value")
 
     covered = False
-    measures = [k for k in keys if not (COVERAGE.match(k) or CLOUD.match(k))]  # a plotted 0 % coverage is a real value
+    # a plotted 0 % coverage is a real value, not a measure; plotted `observed` numbers are measured values
+    measures = [k for k in keys if k.lower() == "observed" or not (COVERAGE.match(k) or CLOUD.match(k))]
     for r in rows:
-        cover = {k: v for k, v in r.items() if (COVERAGE.match(k) or CLOUD.match(k)) and isinstance(v, (int, float))}
+        cover = {k: v for k, v in r.items() if (COVERAGE.match(k) or CLOUD.match(k)) and isinstance(v, (int, float))
+                 and (k.lower() != "observed" or k not in keys or isinstance(v, bool))}
         covered = covered or bool(cover)
         # fully clouded (1 as a fraction, 100 as percent) or zero coverage (False == 0)
         if not any(v == ((1 if "_frac" in k.lower() else 100) if CLOUD.match(k) else 0) for k, v in cover.items()):
