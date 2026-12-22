@@ -79,3 +79,14 @@ scrolly-story,Scrolly story,Narrative: scrolling text steps drive map and chart 
 | step 3 text    |   chart        |
 +----------------+----------------+
 | sources, about                  |",Map sticks on top third; text cards scroll over it.,L10;L07;L08;I06;A09;T01,scrolly story narrative storytelling scroll map steps report public explainer,"narrative: left, 480-560px scrolling cards; map: sticky right, 100vh; footer: bottom, sources","map: sticky top, 33vh; narrative: below, cards scroll over the map; footer: bottom, sources"
+tiled-report,Tiled report,"Results of an analysis run that must be read at a glance, then in detail: verdict, key numbers and map in the first screen.",Live monitoring with an alert queue; map-only exploration.,"verdict on top; stat strip; map beside composition; detail tiles below; sources footer (page scrolls)","+---------------------------------+
+| VERDICT: what changed, how much |
++---------------------------------+
+| stat   | stat   | stat   | stat |
++---------------------+-----------+
+|                     | parts of  |
+|        MAP          | the total |
++---------------------+-----------+
+| detail chart     | ranked list  |
++------------------+--------------+
+| sources              (scrolls)  |","One column in reading order: verdict, stats two per row, map, composition, then the detail tiles.",B01;B05;B12;B14;L05;L06,tiled report scrolling dashboard verdict stat strip composition analysis result summary tiles grid,"header: top, 56px; verdict: top, full width; kpi-strip: below the verdict, 96-120px; map: left, 8 of 12 columns at 520px; composition: right of the map, 4 of 12 columns; charts: below the map, half width at 300px; list: below the map, half width at 300px; footer: bottom, sources","header: top, 48px; verdict: top, full width; kpi-strip: top, 2 per row; map: top, 55vh; composition: below the map; charts: below; list: below; footer: bottom, sources"

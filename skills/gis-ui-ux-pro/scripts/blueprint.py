@@ -188,6 +188,16 @@ def build_signature(problem, data_dir=DATA_DIR, intensity=None, direction_id=Non
             "tests": TEST_PLAN}
 
 
+def build_charts(problem, data_dir=DATA_DIR):
+    """One candidate chart per user question; None when nothing matches."""
+    out = []
+    for q in split_list(problem.get("user_questions", "")):
+        hits = search(q, "chart", 1, data_dir)["hits"]
+        chart = {k: v for k, v in hits[0].items() if k != "_score"} if hits else None
+        out.append({"question": q, "chart": chart})
+    return out
+
+
 def build_blueprint(description, data_dir=DATA_DIR, intensity=None, direction_id=None):
     hits = search(description, "problem", 2, data_dir)["hits"]
     if not hits:
@@ -215,6 +225,7 @@ def build_blueprint(description, data_dir=DATA_DIR, intensity=None, direction_id
             "runner_up_score": round(hits[1]["_score"], 2) if len(hits) > 1 else None,
             "layout": layout, "palettes": palettes, "widgets": widgets,
             "rules": rules, "checklist": checklist, "signature": signature,
+            "charts": build_charts(problem, data_dir),
             "screen": build_screen(layout, widgets), "contract": contract(problem)}
 
 
@@ -295,6 +306,22 @@ def _syn(row):
     return " (synth)" if row.get("evidence") == "synth" else ""
 
 
+def _render_charts(charts):
+    out = ["Candidates, not decisions: draw one only if the real data answers the question and the answer "
+           "changes a decision."]
+    for item in charts:
+        c, q = item["chart"], item["question"]
+        if not c:
+            out.append(f"- {q} → no match (search `-d chart` with the data shape, or show no chart)")
+            continue
+        limits = ", ".join(f"{label} {c[col]}" for col, label in
+                           (("max_series", "max series"), ("max_parts", "max parts"), ("min_points", "min points"))
+                           if c[col])
+        out.append(f"- {q} → {c['name']} [{c['id']}]{_syn(c)}{f' ({limits})' if limits else ''}. "
+                   f"Not when: {c['avoid_when']} Instead: {c['instead']}")
+    return out
+
+
 def render_markdown(bp, project=None):
     p, lay = bp["problem"], bp["layout"]
     out = [f"# Dashboard Blueprint: {p['name']}"]
@@ -326,6 +353,7 @@ def render_markdown(bp, project=None):
                    if wd else f"- {w['item']} → (no widget match)")
     if not bp["widgets"]:
         out.append("- (none)")
+    out += ["", "## Chart plan", *_render_charts(bp.get("charts") or [])]
     out += ["", "## Screen spec", *_render_screen(bp.get("screen"))]
     out += ["", "## Temporal", *_bullets(p["temporal"]), "", "## Interactions",
             *_bullets(p["interactions"]), "", "## Alerts & severity", *_bullets(p["alerts"]),

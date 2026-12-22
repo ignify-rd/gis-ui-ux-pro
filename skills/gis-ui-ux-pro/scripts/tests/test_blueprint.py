@@ -13,7 +13,7 @@ FIX = HERE / "fixtures" / "data"
 SEARCH = str(HERE.parent / "search.py")
 
 SECTIONS = ["# Dashboard Blueprint: ", "## Matched problem", "## Key user questions",
-            "## Dashboard contract", "## Layout", "## Layers", "## Palettes", "## Widgets", "## Screen spec", "## Temporal",
+            "## Dashboard contract", "## Layout", "## Layers", "## Palettes", "## Widgets", "## Chart plan", "## Screen spec", "## Temporal",
             "## Interactions", "## Alerts & severity", "## Pitfalls", "## Rules to apply",
             "## Signature", "## Pre-delivery checklist"]
 

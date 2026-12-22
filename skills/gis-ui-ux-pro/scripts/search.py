@@ -42,7 +42,7 @@ def main(argv=None):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(description="Search the GIS UI/UX knowledge base")
     p.add_argument("query")
-    p.add_argument("-d", "--domain", choices=["rule", "problem", "palette", "widget", "layout", "direction", "smell"])
+    p.add_argument("-d", "--domain", choices=["rule", "problem", "palette", "widget", "layout", "direction", "smell", "chart"])
     p.add_argument("-s", "--stack", choices=STACKS)
     p.add_argument("-n", type=int, default=3, choices=range(1, 21), metavar="1..20")
     p.add_argument("--json", action="store_true")

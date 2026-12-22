@@ -75,6 +75,11 @@ def validate(data_dir=DATA_DIR):
                 if r["intensity_default"] in ENUMS["intensity"] and r["intensity_default"] not in rng:
                     errs.append(f"{fname} [{rid}] intensity_range: must include "
                                 f"intensity_default {r['intensity_default']!r}")
+            if kind == "chart":
+                _check_enum(errs, fname, rid, "intent", r, "chart_intent")
+                for col in ("max_series", "max_parts", "min_points"):
+                    if r[col] and not r[col].isdigit():
+                        errs.append(f"{fname} [{rid}] {col}: {r[col]!r} is not a whole number")
             if kind == "palette":
                 _check_enum(errs, fname, rid, "type", r, "palette_type")
                 for col in ("stops_hex", "dark_basemap_stops_hex"):
@@ -95,7 +100,7 @@ def validate(data_dir=DATA_DIR):
                               ("layout", "rule_ids", "rule"),
                               ("problem", "direction_ids", "direction"),
                               ("direction", "fits_problems", "problem"),
-                              ("smell", "rule_ids", "rule")]:
+                              ("smell", "rule_ids", "rule"), ("chart", "rule_ids", "rule")]:
         for r in rows_by.get(kind, []):
             ref(kind, r, col, target)
     dirs = {d["id"]: d for d in rows_by.get("direction", [])}

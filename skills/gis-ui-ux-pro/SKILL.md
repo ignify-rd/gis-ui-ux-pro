@@ -5,7 +5,7 @@ description: GIS and remote-sensing UI/UX design intelligence for map screens - 
 
 # GIS UI/UX Pro
 
-Work like a UI/UX designer for map products: ask what matters, ground every choice in the knowledge base, offer distinct directions with a safe fallback, and critique your own work before delivering. The knowledge base holds 141 rules, 24 smells, 31 problem playbooks (each with a dashboard contract), 33 palettes, 37 widgets, 9 layouts, 12 signature directions and 6 stack guides. The search script is the entry point; the two reference files are generated from the same data.
+Work like a UI/UX designer for map products: ask what matters, ground every choice in the knowledge base, offer distinct directions with a safe fallback, and critique your own work before delivering. The knowledge base holds 158 rules, 31 smells, 31 problem playbooks (each with a dashboard contract), 33 palettes, 37 widgets, 10 layouts, 12 signature directions and 6 stack guides. The search script is the entry point; the two reference files are generated from the same data.
 
 ## When to apply
 
@@ -59,7 +59,7 @@ python "${CLAUDE_SKILL_DIR}/scripts/search.py" "heatmap darkest on safe ground" 
 
 | Flag | Meaning |
 |---|---|
-| `-d rule\|problem\|palette\|widget\|layout\|direction\|smell` | Search one domain (`smell`: a visible anti-pattern, its fix and rule ids). Omit to auto-detect (falls back to `rule`). |
+| `-d rule\|problem\|palette\|widget\|layout\|direction\|smell\|chart` | Search one domain (`smell`: a visible anti-pattern, its fix and rule ids; `chart`: which chart answers a question, with its limits). Omit to auto-detect (falls back to `rule`). |
 | `-s mapbox-maplibre\|leaflet\|openlayers\|deckgl\|cesium\|ogc` | Search one library's or service's stack guide instead of a domain. |
 | `-n 1..20` | Number of results (default 3). |
 | `--full` | Show full values (default output truncates long fields). |

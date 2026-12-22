@@ -23,11 +23,15 @@ COLUMNS = {
     "stack": ["id", "category", "guideline", "keywords", "do", "dont", "code_good",
               "code_bad", "severity", "docs_url"],
     "smell": ["id", "smell", "instead", "rule_ids", "keywords"],
+    # max_series, max_parts and min_points (dates, items or values) are integers; empty means no limit
+    "chart": ["id", "name", "question", "keywords", "data_shape", "intent", "max_series",
+              "max_parts", "min_points", "use_when", "avoid_when", "instead", "eo_example",
+              "rule_ids", "evidence", "source_url"],
 }
 
 FILES = {"rule": "rules.csv", "problem": "problems.csv", "palette": "palettes.csv",
          "widget": "widgets.csv", "layout": "layouts.csv",
-         "direction": "directions.csv", "smell": "smells.csv"}
+         "direction": "directions.csv", "smell": "smells.csv", "chart": "charts.csv"}
 
 STACKS = ("mapbox-maplibre", "leaflet", "openlayers", "deckgl", "cesium", "ogc")
 
@@ -40,6 +44,7 @@ SEARCH_FIELDS = {
     "layout": ["name", "keywords", "use_when", "regions"],
     "direction": ["name", "mood", "keywords", "fits_problems", "hero_element", "examples"],
     "smell": ["smell", "instead", "keywords"],
+    "chart": ["name", "question", "keywords"],
     "stack": ["guideline", "keywords", "do", "dont", "category"],
 }
 
@@ -49,8 +54,10 @@ ENUMS = {
     "palette_type": {"sequential", "diverging", "qualitative", "standard"},
     "category": {"layout", "controls", "layers", "symbology", "interaction", "temporal",
                  "widgets", "eo", "performance", "accessibility",
-                 "dashboard"},
+                 "dashboard", "charts"},
     "intensity": {"subtle", "balanced", "bold"},
+    "chart_intent": {"trend", "compare", "share", "distribution", "relation", "direction",
+                     "place", "lookup"},
 }
 
 # Cells holding ';'-separated lists.
@@ -65,4 +72,4 @@ INTENSITY_ORDER = ("subtle", "balanced", "bold")
 MAP_CORNERS = ("map-top-left", "map-top-right", "map-bottom-left", "map-bottom-right")
 SLOTS = ("header", "action-bar", "kpi-strip", "filters", "panel", "list", "charts", "map",
          "drawer", "sheet", "timeline", "delta-strip", "ticker", "narrative", "status-bar",
-         "footer") + MAP_CORNERS
+         "footer", "verdict", "composition") + MAP_CORNERS

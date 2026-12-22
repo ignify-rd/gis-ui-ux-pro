@@ -13,6 +13,7 @@ Generated from `data/rules.csv` by `scripts/build_reference.py`. Do not edit by 
 - [EO](#eo)
 - [Widgets](#widgets)
 - [Dashboard](#dashboard)
+- [Charts](#charts)
 - [Layout](#layout)
 - [Performance](#performance)
 
@@ -162,6 +163,26 @@ Generated from `data/rules.csv` by `scripts/build_reference.py`. Do not edit by 
 - **B13 Honest deltas** (high, synth): Do: Give each headline number one baseline (previous period of the same elapsed length, a target or a normal range). On a base under about 5 show 'was N' in grey, not a red percentage; flip green and red for lower-is-better metrics and keep neutral metrics grey; draw an unfinished period dashed and compare it neutrally; show no data as an em dash, never 0. Don't: Do not show a red -100% for 1 to 0, colour a falling cost red, compare a partial week with a full one or print 0 for missing data.
 - **B14 The monitoring view fits one screen** (medium): Do: Keep the KPI strip and the map region where problems show inside one screen at 1440x900; breakdowns and detail lists may scroll below. Don't: Do not make users scroll to see the headline numbers or the map area that holds the flagged features. [source](https://www.perceptualedge.com/articles/Whitepapers/Common_Pitfalls.pdf)
 - **B15 One word per concept** (low, synth): Do: Keep a word list and use one term per concept across map labels, legend, panels, popups, exports and notifications: a 'case' is never also a 'site' or a 'spot' for the same object. Don't: Do not let two words name one thing or one word name two things.
+
+## Charts
+
+- **G01 One question per chart** (high, synth): Do: Before drawing, write the question the chart answers and the decision it informs; drop the chart if the data cannot answer it or another chart already does. Don't: Do not add a chart because the data happens to exist, or show two charts that make the same point.
+- **G02 Choose the chart by the relationship** (medium): Do: Name the relationship the question is about (deviation, correlation, ranking, distribution, change over time, part-to-whole, magnitude, spatial, flow), then pick a chart from that family. Don't: Do not start from a chart type and fit data into it. [source](https://github.com/Financial-Times/chart-doctor/blob/main/visual-vocabulary/README.md)
+- **G03 Bar value axes start at zero** (high): Do: Start the value axis of every bar and column chart at zero. Don't: Do not break or truncate the numerical axis of a bar chart. [source](https://analysisfunction.civilservice.gov.uk/policy-store/data-visualisation-charts)
+- **G04 About four lines at most** (medium): Do: Keep a line chart to about four lines; highlight a few, filter, or use small multiples for more. Don't: Do not draw every series on one plot. [source](https://analysisfunction.civilservice.gov.uk/policy-store/data-visualisation-charts)
+- **G05 Four categories at most in a stack or cluster** (medium): Do: Use at most four categories within each stacked bar and four bars in each cluster. Don't: Do not stack or cluster a long list of classes. [source](https://analysisfunction.civilservice.gov.uk/policy-store/data-visualisation-charts)
+- **G06 Pie only for few parts with one dominant** (medium): Do: Use a pie only for five or fewer categories that sum to a meaningful whole and include a dominant one, ranked by size from 12 o'clock; otherwise use bars. Don't: Do not use a pie for many or similar-sized categories. [source](https://analysisfunction.civilservice.gov.uk/policy-store/data-visualisation-charts)
+- **G07 Share charts need one whole and few parts** (high, synth): Do: Draw a share chart only when the parts add to one meaningful total; keep at most 6 parts in a bar and 5 in a donut, group the rest as Other and keep Other from being the largest. Don't: Do not chart overlapping or unrelated values as parts of a whole.
+- **G08 Rank bars by value** (medium): Do: Order bars by value unless the categories have a natural order such as age or time; turn them horizontal when there are many or the names are long. Don't: Do not leave ranked items in database or alphabetical order. [source](https://analysisfunction.civilservice.gov.uk/policy-store/data-visualisation-charts)
+- **G09 No line across missing data** (high): Do: Break the line where data is missing and say so; points alone may work better. Don't: Do not join the points either side of a missing value, not even with a dotted or dashed line. [source](https://analysisfunction.civilservice.gov.uk/policy-store/data-visualisation-charts)
+- **G10 No dual y-axes** (high): Do: Show each dataset in its own chart with its own y-axis. Don't: Do not put two y-axes on one chart. [source](https://analysisfunction.civilservice.gov.uk/policy-store/data-visualisation-charts)
+- **G11 Too few points: show a number** (medium, synth): Do: Under 3 time points, or with only 1-2 items, show the number with its comparison instead of a chart. Don't: Do not draw a line or bar chart of one or two values.
+- **G12 Histograms need enough values** (low, synth): Do: Use a histogram from about 20 values; below that list or plot the values themselves. Don't: Do not bin a handful of values.
+- **G13 Show coverage beside detection counts** (high, synth): Do: Next to a count of detections or events, show how many observations were made or how much of the area was clear. Don't: Do not present a rise in detections as a rise in events without the coverage.
+- **G14 A date without imagery is a gap** (high, synth): Do: Show a date with no usable image as a gap or a no-data mark, for bars, lines and calendars alike. Don't: Do not plot it as zero.
+- **G15 Never sum the same ground across dates** (high, synth): Do: Total area over several dates from the union of footprints, or report one date at a time. Don't: Do not add the area of the same place detected on several dates.
+- **G16 Flag low-confidence results in rankings** (high, synth): Do: Mark low-confidence results, or rank them apart, before they can head a ranking. Don't: Do not let an unmarked low-confidence result top the list.
+- **G17 Tell modelled from measured values** (high, synth): Do: Label which values are measured and which come from a model, in the series style, legend and table header. Don't: Do not mix both in one unlabelled series or column.
 
 ## Layout
 

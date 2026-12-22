@@ -164,6 +164,14 @@ class TestValidate(unittest.TestCase):
         d = self.mutated("layouts.csv", "panel: left, 320px", "pannel: left, 320px")
         self.one_error(d, "unknown slot 'pannel'")
 
+    def test_bad_chart_row(self):
+        d = self.mutated("charts.csv", "trend,4,", "trend,four,")
+        self.one_error(d, "charts.csv [CH-01] max_series")
+        d = self.mutated("charts.csv", ",trend,", ",mood,")
+        self.one_error(d, "charts.csv [CH-01] intent")
+        d = self.mutated("charts.csv", ",L-01,", ",L-99,")
+        self.one_error(d, "charts.csv [CH-01] rule_ids")
+
 
 if __name__ == "__main__":
     unittest.main()

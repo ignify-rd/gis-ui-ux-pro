@@ -1,0 +1,2 @@
+id,name,question,keywords,data_shape,intent,max_series,max_parts,min_points,use_when,avoid_when,instead,eo_example,rule_ids,evidence,source_url
+CH-01,Line chart,How does the gauge level change over time?,trend time series line,one value per date,trend,4,,3,A value changes over time,Fewer than three dates,Number with a comparison,River level per day,L-01,synth,
