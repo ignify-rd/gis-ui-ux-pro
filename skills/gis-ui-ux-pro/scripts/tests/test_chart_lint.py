@@ -48,6 +48,63 @@ class TestChecks(unittest.TestCase):
             chart_lint.lint({"type": "chart", "chart": "bar", "source": "stats", "y": "area_ha"})
 
 
+def bar(labels, values=None, **extra):
+    rows = [{"name": n, "v": v} for n, v in zip(labels, values or range(1, len(labels) + 1))]
+    if values is None:
+        rows[0]["v"] = len(labels) + 1
+    return {"type": "chart", "kind": "bar", "intent": "compare", "x": {"key": "name"}, "series": [{"key": "v"}], "rows": rows, **extra}
+
+
+def line(rows, *keys):
+    return {"type": "chart", "kind": "line", "x": {"key": "date"}, "series": [{"key": k} for k in keys],
+            "rows": [{"date": f"2026-0{i}-01", **r} for i, r in enumerate(rows, 1)]}
+
+
+def rules(block):
+    return sorted({f["rule"] for f in chart_lint.lint(block)})
+
+
+class TestRegressions(unittest.TestCase):
+    def test_names_that_only_look_ordinal_are_still_ranked(self):
+        for labels in (["Marina", "Market", "Junction"], ["Sundby", "Augusta", "Decks"],
+                       ["High Street", "Low Field", "Small Bay"]):
+            self.assertEqual(rules(bar(labels)), ["G08"], labels)
+
+    def test_natural_orders_are_left_alone(self):
+        for labels in (["Under 10", "Class 2", "Class 3"], ["Jan", "February 2026", "Mar 2026"],
+                       ["Monday", "Tue", "Wednesday"], ["Low", "Medium density", "Very high"]):
+            self.assertEqual(rules(bar(labels)), [], labels)
+
+    def test_coverage_plotted_as_a_series_counts(self):
+        rows = [{"vessels": 4, "scenes": 2}, {"vessels": 0, "scenes": 0}, {"vessels": 6, "scenes": 1}]
+        self.assertEqual(rules(line(rows, "vessels", "scenes")), ["G14"])
+
+    def test_more_coverage_names(self):
+        for column, unobserved, seen in (("valid_fraction", 0, 0.9), ("clear_fraction", 0, 1),
+                                         ("cloud_fraction", 1, 0.2), ("observed", False, True), ("observed", 0, 3)):
+            rows = [{"area_ha": 4.5, column: seen}, {"area_ha": 0, column: unobserved}, {"area_ha": 5.5, column: seen}]
+            self.assertEqual(rules(line(rows, "area_ha")), ["G14"], column)
+
+    def test_single_series_share_bar_has_part_limits(self):
+        for n in (1, 12):
+            self.assertEqual(rules(bar([f"P{i}" for i in range(n)], [1] * n, intent="share")), ["G07"], n)
+        self.assertEqual(rules(bar(["a", "b", "c"], intent="share")), [])
+        self.assertEqual(rules(bar([f"b{i}" for i in range(12)], intent="distribution")), [])
+
+    def test_detection_names_match_whole_words(self):
+        rows = [{"departments_count": v} for v in (3, 4, 5)]
+        self.assertEqual(rules(line(rows, "departments_count")), [])
+        rows = [{"departed": v} for v in (3, 4, 5)]
+        self.assertEqual(rules(line(rows, "departed")), ["G13"])
+
+    def test_unknown_object_is_not_a_clean_pass(self):
+        for doc in ({"detail": "Not Found"}, {}, {"type": "about:blank", "title": "Not Found"}):
+            with self.assertRaises(ValueError, msg=doc):
+                chart_lint.lint(doc)
+        self.assertEqual(chart_lint.lint({"blocks": []}), [])
+        self.assertEqual(chart_lint.lint({"type": "text"}), [])
+
+
 class TestCli(unittest.TestCase):
     def run_cli(self, *args, **kw):
         return subprocess.run([sys.executable, SCRIPT, *args], capture_output=True, text=True, encoding="utf-8", **kw)
@@ -59,6 +116,15 @@ class TestCli(unittest.TestCase):
         self.assertEqual(self.run_cli(str(GOOD), "--fail-on", "low").returncode, 0)
         self.assertEqual(self.run_cli("does-not-exist.json").returncode, 2)
         self.assertEqual(self.run_cli("-", input="not json").returncode, 2)
+
+    def test_summary_counts_linted_blocks_and_rejects_other_json(self):
+        r = self.run_cli("-", input=json.dumps({"blocks": [{"type": "text"}]}))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("0 chart block(s) linted", r.stdout)
+        self.assertIn("12 chart block(s) linted", self.run_cli(str(GOOD)).stdout)
+        r = self.run_cli("-", input='{"detail": "Not Found"}')
+        self.assertEqual((r.returncode, r.stdout), (2, ""))
+        self.assertIn("not a block", r.stderr)
 
     def test_fail_on_low_and_stdin(self):
         hint = json.dumps(load(BAD)[16])

@@ -57,6 +57,23 @@ class TestProfile(unittest.TestCase):
             report = data_profile.profile(*data_profile.parse(json.dumps(data)))
             self.assertEqual([(c["name"], c["type"]) for c in report["columns"]], [("a", "datetime"), ("b", "integer")], data)
 
+    def test_only_id_names_are_ids(self):
+        rows = [{k: i for k in ("pixels_valid", "humid", "paid", "grid", "vesselId", "zone_ID")} for i in (1, 2, 3)]
+        types = {c["name"]: c["type"] for c in data_profile.profile(*data_profile.parse(json.dumps(rows)))["columns"]}
+        self.assertEqual(types, {"pixels_valid": "integer", "humid": "integer", "paid": "integer", "grid": "integer",
+                                 "vesselId": "id", "zone_ID": "id"})
+
+    def test_year_is_a_time_axis(self):
+        report = data_profile.profile(*data_profile.parse("year,area_ha\n2023,4.5\n2024,5\n2025,7\n"))
+        self.assertEqual(by_name(report)["year"]["type"], "year")
+        got = {s["chart"]: s["columns"] for s in report["suggestions"]}
+        self.assertEqual((got["line"], got["value-list"]), (["year", "area_ha"], ["area_ha"]))
+        self.assertNotIn("scatter", got)
+
+    def test_columns_that_are_not_a_list_exit_2(self):
+        with self.assertRaises(ValueError):
+            data_profile.parse('{"columns": 5, "rows": []}')
+
     def test_empty_table(self):
         report = data_profile.profile(*data_profile.parse("[]"))
         self.assertEqual((report["rows"], report["columns"], report["suggestions"]), (0, [], []))

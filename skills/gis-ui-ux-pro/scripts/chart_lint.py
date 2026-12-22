@@ -35,14 +35,19 @@ from data_profile import DATE_RE
 
 SEVERITY = ["high", "medium", "low"]
 TYPES = ("chart", "ranking", "composition")
+BLOCK_TYPES = (*TYPES, "heading", "text", "metrics", "table", "map", "verdict", "widget")
 FITS = {"line": {"trend"}, "bar": {"trend", "compare", "share", "distribution"}, "rose": {"direction"},
         "ranking": {"compare"}, "composition": {"share"}}
 PERIOD_RE = re.compile(r"^\d{4}-(\d{2}|W\d{2})$")
-COVERAGE = re.compile(r"^((valid|clear|coverage)(_pct|_percent|_frac|_share)?|(n_)?(observations|scenes|passes|images))$", re.I)
-CLOUD = re.compile(r"^cloud(_cover)?(_pct|_percent)?$", re.I)
-DETECTIONS = re.compile(r"detect|vessel|ship|plume|event|alert|fire|arriv|depart", re.I)
+COVERAGE = re.compile(r"^((valid|clear|coverage)(_pct|_percent|_frac|_fraction|_share)?|observed|(n_)?(observations|scenes|passes|images))$", re.I)
+CLOUD = re.compile(r"^cloud(_cover)?(_pct|_percent|_frac|_fraction)?$", re.I)
+DETECTIONS = re.compile(r"(?<![a-z])(detect(ed|ions?)|vessels?|ships?|plumes?|events?|alerts?|fires?|arriv(ed|als?)|depart(ed|ures?))(?![a-z])", re.I)
 PERCENT_KEY = re.compile(r"(^|_)(pct|percent|share)(_|$)", re.I)
-ORDINAL = re.compile(r"^\W*\d|^(very |)(low|medium|moderate|high|small|large)\b|^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|mon|tue|wed|thu|fri|sat|sun)", re.I)
+ORDINAL = re.compile(  # whole labels with a natural order: number-led classes, months, weekdays, size classes
+    r"\W*\d.*|(under|over|above|below|up to|less than|more than) \d.*|(class|grade|level|tier|stage|category) \d+"
+    r"|(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)( \d{4})?"
+    r"|mon(day)?|tue(s(day)?)?|wed(nesday)?|thu(r(s(day)?)?)?|fri(day)?|sat(urday)?|sun(day)?"
+    r"|(very )?(low|medium|moderate|high|small|large)( (density|confidence|risk|severity|vegetation))?", re.I)
 
 
 def num(v):
@@ -89,7 +94,7 @@ def chart_id(kind, style, dated, n_series, stacked, intent, n_rows):
         return "share-bar" if intent == "share" and n_rows == 1 else "stacked-column"
     if dated:
         return "column-period"
-    return None if intent in ("share", "distribution") else "ranked-bar"
+    return {"share": "share-bar", "distribution": None}.get(intent, "ranked-bar")
 
 
 def check_block(block, add, charts):
@@ -137,7 +142,7 @@ def check_block(block, add, charts):
         ranked = [r for r in points if not is_other(r.get(xkey, ""))]
         values = [num(r.get(keys[0])) for r in ranked]
         if values not in (sorted(values), sorted(values, reverse=True)) \
-                and not all(ORDINAL.match(text(r.get(xkey, ""))) for r in ranked):
+                and not all(ORDINAL.fullmatch(text(r.get(xkey, "")).strip()) for r in ranked):
             add("G08", "medium", "Bars are not ordered by value")
         check_confidence(add, xkey, keys, points)
 
@@ -152,9 +157,10 @@ def check_block(block, add, charts):
     covered = False
     measures = [k for k in keys if not (COVERAGE.match(k) or CLOUD.match(k))]  # a plotted 0 % coverage is a real value
     for r in rows:
-        cover = {k: num(v) for k, v in r.items() if k not in keys and (COVERAGE.match(k) or CLOUD.match(k))}
+        cover = {k: v for k, v in r.items() if (COVERAGE.match(k) or CLOUD.match(k)) and isinstance(v, (int, float))}
         covered = covered or bool(cover)
-        if not any(v == (100 if CLOUD.match(k) else 0) for k, v in cover.items()):
+        # fully clouded (1 as a fraction, 100 as percent) or zero coverage (False == 0)
+        if not any(v == ((1 if "_frac" in k.lower() else 100) if CLOUD.match(k) else 0) for k, v in cover.items()):
             continue
         if any(num(r.get(k)) == 0 for k in measures):
             add("G14", "high", f"{r.get(xkey)} has no observation but is plotted as zero")
@@ -206,18 +212,22 @@ def check_confidence(add, xkey, keys, points):
         add("G16", "high", f"Ranking is headed by an unmarked low-confidence row ({column} {first[column]})")
 
 
+def chart_blocks(doc):
+    """[(index, block)] to lint; ValueError when the JSON is not a block, a list of blocks or a document."""
+    blocks = doc
+    if isinstance(doc, dict):
+        blocks = doc["blocks"] if "blocks" in doc else [doc] if "kind" in doc or doc.get("type") in BLOCK_TYPES else None
+    if not isinstance(blocks, list) or not all(isinstance(b, dict) for b in blocks):
+        raise ValueError("not a block, a list of blocks or a document with `blocks`")
+    typed = [{**b, "type": "chart"} if "type" not in b and "kind" in b else b for b in blocks]
+    return [(i, b) for i, b in enumerate(typed) if b.get("type") in TYPES]
+
+
 def lint(doc):
     """Findings for one block, a list of blocks or a document; ValueError when it cannot be read."""
     charts = {r["id"]: r for r in load_rows("chart")}
-    blocks = doc.get("blocks", [doc]) if isinstance(doc, dict) else doc
-    if not isinstance(blocks, list) or not all(isinstance(b, dict) for b in blocks):
-        raise ValueError("expected a block, a list of blocks or a document with `blocks`")
     findings = []
-    for i, block in enumerate(blocks):
-        if "type" not in block and "kind" in block:
-            block = {**block, "type": "chart"}
-        if block.get("type") not in TYPES:
-            continue
+    for i, block in chart_blocks(doc):
 
         def add(rule, severity, message, i=i):
             f = {"block": i, "rule": rule, "severity": severity, "message": message}
@@ -237,11 +247,13 @@ def main(argv=None):
     for stream in (sys.stdin, sys.stdout):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
-    findings = []
+    findings, linted = [], 0
     for path in args.paths:
         try:
             raw = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8-sig")
-            findings += [{"file": path, **f} for f in lint(json.loads(raw.lstrip("\ufeff")))]
+            doc = json.loads(raw.lstrip("\ufeff"))
+            findings += [{"file": path, **f} for f in lint(doc)]
+            linted += len(chart_blocks(doc))
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
             print(f"Cannot read {path}: {e}", file=sys.stderr)
             return 2
@@ -251,7 +263,7 @@ def main(argv=None):
         for f in findings:
             print(f"{f['file']}:blocks[{f['block']}]  {f['severity']:<6} {f['rule']:<4} {f['message']}")
         counts = ", ".join(f"{sum(f['severity'] == s for f in findings)} {s}" for s in SEVERITY)
-        print(f"{len(args.paths)} file(s), {len(findings)} finding(s): {counts}")
+        print(f"{len(args.paths)} file(s), {linted} chart block(s) linted, {len(findings)} finding(s): {counts}")
     limit = SEVERITY.index(args.fail_on)
     return 1 if any(SEVERITY.index(f["severity"]) <= limit for f in findings) else 0
 

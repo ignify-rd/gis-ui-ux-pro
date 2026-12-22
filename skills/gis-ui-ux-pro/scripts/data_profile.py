@@ -24,11 +24,12 @@ from core import load_rows
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$")
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
-ID_NAME = re.compile(r"(^|_)(id|uuid|guid|fid)$|[a-z]Id$", re.I)
+ID_NAME = re.compile(r"(^|_)(id|uuid|guid|fid)$|(?-i:[a-z]Id$)", re.I)
+YEAR_NAME = re.compile(r"(^|_)year$", re.I)
 GEO_NAMES = {"lon": (re.compile(r"(^|_)(lon|lng|longitude)$", re.I), 180), "lat": (re.compile(r"(^|_)(lat|latitude)$", re.I), 90)}
 DIRECTION_NAME = re.compile(r"(^|_)(bearing|direction|heading|azimuth)(_|$)|^wind_dir", re.I)
 CSV_NULLS = {"", "null", "none", "nan", "na", "n/a"}
-ORDERED = {"integer", "number", "date", "datetime", "lon", "lat"}
+ORDERED = {"integer", "number", "date", "datetime", "year", "lon", "lat"}
 
 
 def csv_value(s):
@@ -53,7 +54,10 @@ def parse(text, suffix=""):
         data = json.loads(text)
         columns, rows = [], data
         if isinstance(data, dict):
-            columns = [str(c["key"] if isinstance(c, dict) else c) for c in data.get("columns") or []]
+            declared = data.get("columns") or []
+            if not isinstance(declared, list):
+                raise ValueError("`columns` must be a list")
+            columns = [str(c["key"] if isinstance(c, dict) else c) for c in declared]
             rows = data.get("rows")
         if not isinstance(rows, list):
             raise ValueError("expected a list of objects, {columns, rows} or {rows: [...]}")
@@ -105,6 +109,8 @@ def column(name, raw):
     for geo, (pattern, bound) in GEO_NAMES.items():
         if kind in ("integer", "number") and pattern.search(name) and all(abs(v) <= bound for v in values):
             kind = geo
+    if kind == "integer" and YEAR_NAME.search(name) and all(1900 <= v <= 2100 for v in values):
+        kind = "year"
     if kind in ("string", "integer") and (ID_NAME.search(name) or all(UUID_RE.match(str(v)) for v in values)):
         kind = "id"
     distinct = len({json.dumps(v, sort_keys=True) for v in values})
@@ -113,6 +119,8 @@ def column(name, raw):
            "distinct": distinct, "min": None, "max": None, "notes": []}
     if kind in ORDERED:
         col["min"], col["max"] = min(values), max(values)
+    if kind == "year":
+        col["days"] = distinct  # distinct periods, like dates
     if raw and not values:
         col["notes"].append("all null")
     if kind == "mixed":
@@ -146,7 +154,7 @@ def suggest(columns, rows):
     measures = [c for c in of("integer", "number") if c["distinct"] > 1 or len(rows) == 1]
     names = [c["name"] for c in measures]
     if measures:
-        for d in of("date", "datetime"):
+        for d in of("date", "datetime", "year"):
             if d["days"] >= least("line"):
                 add("line", [d["name"], *names], "a level or rate over time")
                 add("column-period", [d["name"], *names], "amounts counted per period")
