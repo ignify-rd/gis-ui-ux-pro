@@ -1,0 +1,6 @@
+[
+  {"date": "2026-05-01", "owner": null, "area": 4, "sensor": "S2", "meta": {"tile": "33U"}},
+  {"date": "2026-05-06", "owner": null, "area": "n/a", "sensor": "S2", "meta": [1, 2]},
+  {"date": "2026-05-11", "owner": null, "area": 6.5, "sensor": "S2"},
+  {"date": "2026-06-20", "owner": null, "area": true, "sensor": "S2", "meta": null}
+]
