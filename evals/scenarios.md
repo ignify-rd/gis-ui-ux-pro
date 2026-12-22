@@ -104,6 +104,8 @@ The page is private, so only this description is in the repo. It is the page gra
 sed '/^### Example: poor/,$d' agents/gis-dashboard-reviewer.md
 ```
 
+Copy `skills/gis-ui-ux-pro/scripts/` and `skills/gis-ui-ux-pro/data/` side by side into a neutral folder and give that path: `agents/` and `evals/` hold the answers.
+
 Replace the two placeholders. Do not tell the subagent about the known faults, who built the page, or that this is an eval.
 
 ### Prompt

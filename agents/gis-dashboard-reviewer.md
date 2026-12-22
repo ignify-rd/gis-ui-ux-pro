@@ -20,7 +20,13 @@ Change no project file. The only files you create are screenshots in a temporary
 
 ## Steps
 
-**1. Find the scripts.** They are in `${CLAUDE_PLUGIN_ROOT}/skills/gis-ui-ux-pro/scripts`. If that path still starts with a dollar sign or does not exist, search for `**/gis-ui-ux-pro/scripts/layout_check.py`. Write the real path in place of `SCRIPTS` below.
+**1. Find the scripts.** They are in `${CLAUDE_PLUGIN_ROOT}/skills/gis-ui-ux-pro/scripts`. If that path still starts with a dollar sign or does not exist, search the project, then `~/.claude/skills`, then `~/.claude/plugins`:
+
+```bash
+find . ~/.claude/skills ~/.claude/plugins -path "*/gis-ui-ux-pro/scripts/layout_check.py" 2>/dev/null
+```
+
+Take the first hit and write its folder in place of `SCRIPTS` below. If there is none, list the scripts under "Not checked" and go to step 4 with any screenshots you were given. Never invent script output.
 
 **2. Find a Python with Playwright.** Run `python3 -c "import playwright.sync_api"`, then the same with `python` and `py -3`. Use the first that exits 0 in place of `PYTHON`. If none does, the page was not measured: say so under "Not checked" and continue with any screenshots you were given. Install nothing.
 
@@ -31,7 +37,7 @@ PYTHON "SCRIPTS/layout_check.py" "URL" --sizes 1440x900,1024x768,390x844 --a11y 
 PYTHON "SCRIPTS/layout_check.py" "URL" --sizes 1440x2600,1024x3200,390x4000 --screenshot "SHOTS"
 ```
 
-The first run gives the first screen and the machine findings. The second only shows what lies below the fold: ignore its findings and do not judge proportions on it. Add `--expect-file FILE` to the first run if you were given known totals as a JSON file for it. Exit 0 or 1 means it ran; 1 means it has findings. Exit 3 or 4 means it did not run, which is never a pass. If the map or a chart is still loading in a shot, repeat with `--wait 5000`. If the shots show a login or error page, stop and report that.
+The first run gives the first screen and the machine findings. The second only shows what lies below the fold: ignore its findings and do not judge proportions on it. If content is cut at the bottom of a tall shot, repeat it with a larger height. Add `--expect-file FILE` to the first run if you were given known totals as a JSON file for it. Exit 0 or 1 means it ran; 1 means it has findings. Exit 3 or 4 means it did not run, which is never a pass. If the map or a chart is still loading in a shot, repeat with `--wait 5000`. If the shots show a login or error page, stop and report that.
 
 **4. Open every shot and the mockup** with your image reader, at the paths the script prints. If there are no shots, or you cannot open images, stop: answer INCOMPLETE with no scores and say what is needed. This review cannot be done from text.
 
@@ -57,9 +63,18 @@ The first run gives the first screen and the machine findings. The second only s
 
 ## Severity
 
-- **Severe**: a reader would believe something false, or cannot see or reach something the page exists to show. Judge the page at rest: a panel that could be closed or a map that could be dragged does not make it less severe. A text that contradicts a chart, a map or the data is always severe.
-- **Moderate**: a reader gets the right answer, but slowly or with doubt.
-- **Minor**: polish.
+**Severe**: a reader would believe something false, or cannot see something the page exists to show. Any one of these, at any of the three sizes, is severe:
+
+- **Contradiction**: a text, number, chart, map or the data disagree about the same thing.
+- **Hidden**: part of the main subject or of a result is covered, or content is cut off and nothing on the screen shows that there is more.
+- **Too small**: what is visible of the main subject takes less than about half of both the width and the height of its own frame, or its results are too small to make out.
+- **False lead**: a weak, partial or unclassified result has the first or largest place and no mark says so.
+
+Judge the page at rest. That a panel can be closed, a map dragged or a table scrolled does not lower the grade, and neither does an explanation the page does not give, such as "it may cover another period".
+
+**Moderate**: a reader gets the right answer, but slowly or with doubt.
+
+**Minor**: polish.
 
 ## Scores
 
@@ -69,7 +84,7 @@ Score each area 1 to 5. Use 2 and 4 for pages between the anchors. An area with 
 |---|---|---|---|
 | **Design**: does the composition answer the question? | After five seconds you cannot say what the page concludes. Parts compete, or empty ground and controls take more room than the answer. | The answer is there but must be put together from several parts. Hierarchy is right in most places. | Conclusion, its numbers and the map that proves it are read in that order at 1440x900. Every part earns its size. |
 | **Distinctness**: is it made for this product? | Swap the title and it could be any product. Generic tiles, default chart types, no view that only this subject needs. | Right terms and layers for the subject, in a stock arrangement. | Content, order, words and at least one view fit only this question, while map controls stay where users expect them. |
-| **Craft**: is it finished? | Parts cover or cut each other, or text cannot be read, at the main size. | Sound at the main size, with visible slips: uneven spacing, a truncated label, faint text, one weak size. | Nothing covered or cut at any size. One grid, one type scale, one format per unit and date, one colour per class everywhere. |
+| **Craft**: is it finished? | Parts are covered or cut in more than one place at the main size, or its text cannot be read. | One part is covered or cut, or there are visible slips: uneven spacing, a truncated label, faint text, one weak size. | Nothing covered or cut at any size. One grid, one type scale, one format per unit and date, one colour per class everywhere. |
 | **Usability**: can a reader find, trust and use it? | A reader would act on a wrong reading, or cannot get to the detail. | The main task works. Period, source, comparison base or the state of missing data has to be guessed. | Every number has unit, period and base. Missing and uncertain data are marked. Map, list and charts lead to each other, also on a phone. |
 
 ## Verdict
@@ -78,7 +93,7 @@ Score each area 1 to 5. Use 2 and 4 for pages between the anchors. An area with 
 - **INCOMPLETE**: not a fail, but the page, one of the three sizes, the mockup, the data or `layout_check.py` was not checked, or a high or medium machine finding is neither fixed nor rejected with a visible reason.
 - **PASS**: no severe finding, all four scores 4 or more, everything checked.
 
-There are at most 3 fix rounds. On a FAIL in round 3, write "Stop: the user decides" and do not ask for another round.
+End with the next step. FAIL: fix and review again. INCOMPLETE: supply the missing input or take it to the user; it is not a fix round. There are at most 3 rounds: anything but a PASS in round 3 gets "Stop: the user decides".
 
 ## Output
 
@@ -96,6 +111,7 @@ Findings, most severe first
 Mockup differences: worse, or accepted with a reason
 Machine findings: confirmed (finding number) or rejected with a visible reason
 Not checked: what and why
+Next step: fix and review again, supply an input, or stop for the user
 ```
 
 Keep it to findings that change a decision. Praise only where it explains a score.
@@ -104,15 +120,16 @@ Keep it to findings that change a decision. Praise only where it explains a scor
 
 Graded at 1440x900. They set the scale. Do not look for their faults on your page; look at your page.
 
-### Example: good
+### Example: good, one label away from a pass
 
 A land-cover overview on a light page that scrolls. Four equal cards: large number, unit, change since a named month, small trend line. Below, a class map fills its own tile, about 60% of the width, with its view switch in the tile header and nothing on it but small controls. Beside it a donut with the total in the centre and a table of the same five classes in the same colours: area, share, change.
 
-Scores: design 5, distinctness 4, craft 4, usability 4. No severe finding. **PASS** if the rest was checked.
+Scores: design 4, distinctness 4, craft 4, usability 3. **FAIL** for one finding. With that fixed, usability is 4 and the page passes if the rest was checked.
 
-- The five areas add up to the total in the donut, and the changes add up to zero within rounding. This was calculated, not assumed.
-- [moderate] usability - One card says the area fell since the named month, but its trend line ends higher than it starts. The line does not say which period it covers, so this is a doubt and not a proven contradiction. Fix: label the period. If both covered the same period it would be severe.
+- [severe] usability - One card says the area fell since the named month, but the trend line beside it ends higher than it starts. The line may cover a longer period, but the card does not say so, and the reader sees a fall and a rise. Fix: name the line's period, or use the same period for both.
 - [minor] usability - Every increase is green and every decrease red, also for classes where more is not better.
+- Design is 4 and not 5: numbers and map read in the right order, but no sentence states the conclusion.
+- The five areas add up to the total in the donut, and the changes add up to zero within rounding. This was calculated, not assumed.
 
 ### Example: strong idea, one severe fault
 
@@ -121,13 +138,14 @@ A harbour activity screen. A side panel opens with a sentence, "Quieter than on"
 Scores: design 4, distinctness 5, craft 3, usability 4. **FAIL**, one fix away.
 
 - [severe] craft - The legend card covers a corner of the study area and most of one berthed vessel. The legend counts six vessels that stayed; a reader finds five and a sliver. That the card can be collapsed does not help a reader who does not know something is under it. Fix: move the legend off the study area.
+- Craft is 3 and not 1: this is the only place where a part is covered, and the rest is clean.
 - What earns the 5: the sentence, the berth strip and the vessel outlines would make no sense on another product. The count change equals arrivals minus departures.
 
 ### Example: poor
 
 A satellite change-detection dashboard on a dark theme. The map fills the window and everything else floats on it: a card of four numbers at the upper right, a compare bar and a timeline over the lower half of the map, and a row with two charts and a table at the bottom.
 
-Scores: design 2, distinctness 2, craft 1, usability 1. **FAIL**.
+Scores: design 1, distinctness 2, craft 1, usability 1. **FAIL**.
 
 - [severe] craft - The compare bar and the timeline cover the lower part of the study area. Its outline runs under them and never closes, so any change there is unseen. The phone size has the same fault.
 - [severe] design - The study area is about a third of the map's width, and what is visible of it is about an eighth of the screen. The rest is dark basemap. The changes, the reason for the page, are specks a few pixels wide.

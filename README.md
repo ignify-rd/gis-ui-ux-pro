@@ -24,7 +24,7 @@ No dependencies beyond Python 3. Works on Windows (Git Bash, PowerShell) and POS
 
 ### Copy into a project
 
-Copy `skills/gis-ui-ux-pro/` into any `.claude/skills/` directory (project or user level). Script paths in SKILL.md use `${CLAUDE_SKILL_DIR}`, so they work in both install modes. The two agents are not part of that folder; copy `agents/*.md` into `.claude/agents/` as well.
+Copy `skills/gis-ui-ux-pro/` into any `.claude/skills/` directory (project or user level). Script paths in SKILL.md use `${CLAUDE_SKILL_DIR}`, so they work in both install modes. The two agents are not part of that folder; copy `agents/*.md` into the `.claude/agents/` directory at the same level as well. They look for the scripts in the project, then in `~/.claude/skills` and `~/.claude/plugins`.
 
 ## CLI usage
 
@@ -93,14 +93,14 @@ On a machine with several Pythons, use the one where `-c "import playwright.sync
 
 ```bash
 python skills/gis-ui-ux-pro/scripts/data_profile.py results.csv    # columns, gaps, and the questions the table can answer
-python skills/gis-ui-ux-pro/scripts/chart_lint.py report.json      # chart, ranking and composition blocks against rules G02-G16
+python skills/gis-ui-ux-pro/scripts/chart_lint.py report.json      # chart, ranking and composition blocks against the G rules, except G01, G03, G06, G12, G15, G17
 ```
 
 Both read a file or `-` for stdin and take `--json`. `chart_lint.py` needs blocks with rows, not a spec without data; it exits 1 on findings at or above `--fail-on` (default `medium`). Both exit 2 on unreadable input.
 
 ## Agents
 
-Both are read-only and return text. They also work as a plain prompt in a fresh session of another host.
+Both have no write or edit tool, are told not to change files, and return text. They also work as a plain prompt in a fresh session of another host.
 
 | Agent | When | Give it | Returns |
 |---|---|---|---|

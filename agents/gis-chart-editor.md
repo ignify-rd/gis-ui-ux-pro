@@ -16,7 +16,13 @@ No data: stop and ask for it. If the data is sample or invented, say so in the f
 
 ## Steps
 
-**1. Find the scripts.** They are in `${CLAUDE_PLUGIN_ROOT}/skills/gis-ui-ux-pro/scripts`. If that path still starts with a dollar sign or does not exist, search for `**/gis-ui-ux-pro/scripts/data_profile.py`. Write the real path in place of `SCRIPTS`. The scripts need only Python 3: use `python3`, `python` or `py -3`, whichever runs.
+**1. Find the scripts.** They are in `${CLAUDE_PLUGIN_ROOT}/skills/gis-ui-ux-pro/scripts`. If that path still starts with a dollar sign or does not exist, search the project, then `~/.claude/skills`, then `~/.claude/plugins`:
+
+```bash
+find . ~/.claude/skills ~/.claude/plugins -path "*/gis-ui-ux-pro/scripts/data_profile.py" 2>/dev/null
+```
+
+Take the first hit and write its folder in place of `SCRIPTS`. If there is none, list the scripts under "Not checked", judge from the tables alone and give reasons without rule ids. Never invent script output. The scripts need only Python 3: use `python3`, `python` or `py -3`, whichever runs.
 
 **2. Profile every table.**
 
@@ -55,16 +61,25 @@ python3 - "TABLE.csv" <<'PY' | python3 "SCRIPTS/chart_lint.py" -
 import csv, json, sys
 x, y = "label", "area_ha"  # the tile's columns
 def num(v):
+    if str(v).strip().lower() in ("true", "false"):
+        return str(v).strip().lower() == "true"
     try:
         return float(v)
-    except ValueError:
+    except (TypeError, ValueError):
         return v or None
 rows = [{k: num(v) for k, v in r.items()} for r in csv.DictReader(open(sys.argv[1], encoding="utf-8-sig"))]
 print(json.dumps({"type": "chart", "kind": "bar", "intent": "compare", "x": {"key": x}, "series": [{"key": y}], "rows": rows}))
 PY
 ```
 
-For a JSON table, load the rows with `json.load` instead. Numbers must be numbers, not text, or the linter skips them. `kind` is `line`, `bar` or `rose`; `intent` is `trend`, `compare`, `share`, `distribution` or `direction`. Keep the confidence and coverage columns in the rows: the linter reads them. Give rows the order and aggregation the tile will show. Exit 1 means findings. A high finding needs a change or a drop; for a medium one, change the tile or say why it stays. The linter does not judge maps, tables, number cards, histogram size (G12), axis start (G03), double-counted area (G15) or modelled values (G17). Judge those yourself.
+For a ranking, or for shares of one total, replace the last line with one of these. Lint a pie or donut as a `composition`.
+
+```python
+print(json.dumps({"type": "ranking", "rows": [{**r, "label": r[x], "value": r[y]} for r in rows]}))
+print(json.dumps({"type": "composition", "kind": "donut", "rows": [{**r, "label": r[x], "value": r[y]} for r in rows]}))  # or "bar"
+```
+
+For a JSON table, load the rows with `json.load` and convert them the same way. Numbers and true/false must not be text, or the linter skips them and a clean result means nothing. `kind` is `line`, `bar` or `rose`; `intent` is `trend`, `compare`, `share`, `distribution` or `direction`. Keep the confidence and coverage columns in the rows: the linter reads them. Give rows the order and aggregation the tile will show. Exit 1 means findings. A high finding needs a change or a drop; for a medium one, change the tile or say why it stays. The linter does not judge maps, tables, number cards, axis start (G03), whether a pie has one dominant part (G06), histogram size (G12), double-counted area (G15) or modelled values (G17). Judge those yourself.
 
 **6. Look for the gap.** Does the set of kept tiles answer the main question, with the evidence a reader needs to trust it? For detections that means how often the area could be observed (G13). Name what is missing.
 
