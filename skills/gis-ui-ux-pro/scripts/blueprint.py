@@ -199,6 +199,7 @@ def build_tabs(problem, data_dir=DATA_DIR):
     """The tabs the key questions call for, overview first; a question without a tab goes to no_tab."""
     base = {t["id"]: t for t in load_rows("tab", data_dir)}
     ids = [i.strip() for i in problem.get("tab_ids", "").split(";")]  # positional, like chart_ids
+    charts = {c["question"]: c["chart"] for c in build_charts(problem, data_dir)}
     found, no_tab = {}, []
     for q, i in zip(split_list(problem.get("user_questions", "")), ids):
         if not i:
@@ -207,9 +208,11 @@ def build_tabs(problem, data_dir=DATA_DIR):
         own = i.startswith("+")
         row = {"name": i[1:].strip(), "needs": "", "object_shows": ""} if own else base[i]
         tab = found.setdefault(row["name"].casefold(), {
-            "id": None if own else i, "name": row["name"], "own": own, "questions": [],
+            "id": None if own else i, "name": row["name"], "own": own, "questions": [], "charts": [],
             "needs": row["needs"], "object_shows": row["object_shows"], "leads_to": []})
+        chart = charts.get(q)
         tab["questions"].append(q)
+        tab["charts"].append({"id": chart["id"], "name": chart["name"]} if chart else None)
     tabs = sorted(found.values(), key=lambda t: t["id"] != "overview")
     for t in tabs:
         targets = [] if t["own"] else split_list(base[t["id"]]["leads_to"])
@@ -330,11 +333,13 @@ def _render_tabs(plan):
     single = len(plan["tabs"]) == 1
     if single:
         out.append("One tab is enough: no tab bar (B16).")
-    out += ["", "| Tab | Question | Needs | Picked object | Leads to |", "|---|---|---|---|---|"]
+    out += ["", "| Tab | Question | Chart | Needs | Picked object | Leads to |", "|---|---|---|---|---|---|"]
     for t in plan["tabs"]:
-        cells = [t["name"], " ".join(t["questions"]), t["needs"], t["object_shows"],
+        charts = [c["name"] if c else "no chart" for c in t["charts"]]
+        cells = [t["name"], t["questions"][0], charts[0], t["needs"], t["object_shows"],
                  "-" if single else ", ".join(t["leads_to"])]
         out.append(f"| {' | '.join(c or '(fill in)' for c in cells)} |")
+        out += [f"| (same tab) | {q} | {c} | | | |" for q, c in zip(t["questions"][1:], charts[1:])]
     if plan["no_tab"]:
         out += ["", "No tab of its own (a control, a status or the details of an object): "
                 + " ".join(plan["no_tab"])]
@@ -346,7 +351,7 @@ def _syn(row):
 
 
 def _render_charts(charts):
-    out = ["Candidates, not decisions: draw one only if the real data answers the question and the answer "
+    out = ["The limits of the charts in the Tab plan. Candidates, not decisions: draw one only if the real data answers the question and the answer "
            "changes a decision."]
     for item in charts:
         c, q = item["chart"], item["question"]

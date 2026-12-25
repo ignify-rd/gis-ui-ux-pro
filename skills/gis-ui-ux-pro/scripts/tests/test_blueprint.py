@@ -57,23 +57,26 @@ class TestBlueprint(unittest.TestCase):
         self.assertIn("- Which areas are sinking? \u2192 no chart", md)
 
     def test_tabs_merge_and_order(self):
-        p = {"user_questions": "A?;B?;C?;D?;E?", "tab_ids": "change;+Likely source;overview;+likely source;"}
+        p = {"user_questions": "A?;B?;C?;D?;E?", "tab_ids": "change;+Likely source;overview;+likely source;",
+             "chart_ids": ";;;CH-01;"}
         plan = blueprint.build_tabs(p, FIX)
         self.assertEqual([t["name"] for t in plan["tabs"]], ["Overview", "Change analysis", "Likely source"])
         self.assertEqual(plan["tabs"][2]["questions"], ["B?", "D?"])
+        self.assertEqual(plan["tabs"][2]["charts"], [None, {"id": "CH-01", "name": "Line chart"}])
         self.assertEqual(plan["tabs"][0]["leads_to"], ["Change analysis", "Likely source"])
         self.assertEqual(plan["tabs"][2]["leads_to"], [])
         self.assertEqual(plan["no_tab"], ["E?"])
         md = "\n".join(blueprint._render_tabs(plan))
-        self.assertIn("| Overview | C? | one date | is marked on the map | Change analysis, Likely source |", md)
-        self.assertIn("| Likely source | B? D? | (fill in) | (fill in) | (fill in) |", md)
+        self.assertIn("| Overview | C? | no chart | one date | is marked on the map | Change analysis, Likely source |", md)
+        self.assertIn("| Likely source | B? | no chart | (fill in) | (fill in) | (fill in) |\n"
+                      "| (same tab) | D? | Line chart | | | |", md)
         self.assertIn("No tab of its own (a control, a status or the details of an object): E?", md)
         self.assertNotIn("no tab bar", md)
 
     def test_single_tab_has_no_tab_bar(self):
         md = blueprint.render_markdown(blueprint.build_blueprint("flood river gauge", FIX))
         self.assertIn("One tab is enough: no tab bar (B16).", md)
-        self.assertIn("| is marked on the map | - |", md)  # nowhere to lead to, so nothing to fill in
+        self.assertIn("| Line chart | one date | is marked on the map | - |", md)  # nowhere to lead to, so nothing to fill in
         self.assertNotIn("This describes the", md)
 
     def test_screen_spec_names_its_tab_when_there_are_several(self):

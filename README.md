@@ -147,7 +147,7 @@ Each problem carries a short contract: the question the screen answers at a glan
 
 ## Tabs
 
-One problem often needs several dashboard tabs, and which ones depends on the problem. `problems.csv` gives each key question a tab (`tab_ids`, by position): a base tab from `tabs.csv`, a tab of the problem's own (`+Likely source`), or none. The blueprint merges them into a `## Tab plan` (JSON: `tabs`) that the designer completes with the real data. Rules B16-B19 back it: one question per tab, the area, dates, filters and picked object follow across tabs, what was carried is shown, and a tab without enough data says so. `layout_check.py --click "<object row>" --click "<tab>" --expect "<object chip>=<name>"` checks it on the running page.
+One problem often needs several dashboard tabs, and which ones depends on the problem. `problems.csv` gives each key question a tab (`tab_ids`, by position): a base tab from `tabs.csv`, a tab of the problem's own (`+Likely source`), or none. The blueprint merges them into a `## Tab plan` (JSON: `tabs`), with the chart for each question, that the designer completes with the real data. Rules B16-B19 back it: one question per tab, the area, dates, filters and picked object follow across tabs, what was carried is shown, and a tab without enough data says so. `layout_check.py --click "<object row>" --click "<tab>" --expect "<object chip>=<name>"` checks it on the running page.
 
 ## Map signature
 

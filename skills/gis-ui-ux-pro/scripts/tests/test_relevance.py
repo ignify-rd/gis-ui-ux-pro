@@ -83,6 +83,8 @@ class TestRelevance(unittest.TestCase):
         }.items():
             with self.subTest(problem=pid):
                 self.assertEqual([t["name"] for t in blueprint.build_tabs(rows[pid])["tabs"]], want)
+        flood = {t["name"]: [c and c["id"] for c in t["charts"]] for t in blueprint.build_tabs(rows["flood"])["tabs"]}
+        self.assertEqual(flood, {"Overview": ["stat-compare", None], "Impact": ["table"], "Time series": ["line"]})
 
 
 if __name__ == "__main__":
