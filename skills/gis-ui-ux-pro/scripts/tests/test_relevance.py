@@ -66,6 +66,12 @@ class TestRelevance(unittest.TestCase):
         self.assertEqual(plan("data-catalog"), ["table", None, None, None])
         self.assertEqual(plan("hazard-site-screening")[2], None)
 
+    def test_plain_queries_about_tabs_reach_the_rules(self):
+        for q, want in (("dashboard tabs", "B16"), ("keep selected object across tabs", "B17"),
+                        ("bottom sheet tabs", "L09")):
+            with self.subTest(query=q):
+                self.assertEqual([h["id"] for h in core.search(q)["hits"]][:1], [want])
+
     def test_tab_plan_is_curated_per_question(self):
         rows = {r["id"]: r for r in core.load_rows("problem")}
         for pid, want in {

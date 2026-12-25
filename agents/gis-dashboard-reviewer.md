@@ -39,10 +39,10 @@ PYTHON "SCRIPTS/layout_check.py" "URL" --sizes 1440x2600,1024x3200,390x4000 --sc
 
 The first run gives the first screen and the machine findings. The second only shows what lies below the fold: ignore its findings and do not judge proportions on it. If content is cut at the bottom of a tall shot, repeat it with a larger height. Add `--expect-file FILE` to the first run if you were given known totals as a JSON file for it. Exit 0 or 1 means it ran; 1 means it has findings. Exit 3 or 4 means it did not run, which is never a pass. If the map or a chart is still loading in a shot, repeat with `--wait 5000`. If the shots show a login or error page, stop and report that.
 
-If the dashboard has several tabs, open each one with an object picked. Pick a list row, not a mark on the map, and set a filter first if there is one:
+If the dashboard has several tabs, open each one with a filter set and an object picked. Pick a list row, not a mark on the map. Leave out the first `--click` if there is no filter; for a dropdown or slider, which `--click` cannot set, put the filter in the URL if the page keeps it there, else list it under "Not checked":
 
 ```bash
-PYTHON "SCRIPTS/layout_check.py" "URL" --sizes 1440x900 --click "text=OBJECT" --click "text=TAB" --screenshot "SHOTS/TAB"
+PYTHON "SCRIPTS/layout_check.py" "URL" --sizes 1440x900 --click "text=FILTER" --click "text=OBJECT" --click "text=TAB" --screenshot "SHOTS/TAB"
 ```
 
 **4. Open every shot and the mockup** with your image reader, at the paths the script prints. If there are no shots, or you cannot open images, stop: answer INCOMPLETE with no scores and say what is needed. This review cannot be done from text.

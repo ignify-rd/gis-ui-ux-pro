@@ -199,6 +199,6 @@ Spot the smell on the screen, then apply the fix; the rules hold the reason.
 | A line joined across missing data | Break the line and mark the gap | G09; G14 |
 | Other is the largest part | Split Other or choose a grouping where a named class leads | G07 |
 | Two charts that make the same point | Keep the one that answers the question and remove the other | G01 |
-| The picked object or a filter is gone after a tab change | Keep area, dates, filters and object in the address and let every tab read them | B17 |
+| The picked object or a filter is gone after a tab change | Keep area, dates, filters and object in the URL and let every tab read them | B17 |
 | A filter from another tab narrows this one and nothing shows it | A chip with a clear button on every tab | B18 |
 | Two tabs answer the same question, or every product has the same tabs | One question per tab, chosen from the problem; the rest becomes a section | B16 |

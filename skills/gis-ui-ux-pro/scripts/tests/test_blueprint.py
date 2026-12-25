@@ -67,13 +67,19 @@ class TestBlueprint(unittest.TestCase):
         md = "\n".join(blueprint._render_tabs(plan))
         self.assertIn("| Overview | C? | one date | is marked on the map | Change analysis, Likely source |", md)
         self.assertIn("| Likely source | B? D? | (fill in) | (fill in) | (fill in) |", md)
-        self.assertIn("No tab, answered in the details of an object: E?", md)
+        self.assertIn("No tab of its own (a control, a status or the details of an object): E?", md)
         self.assertNotIn("no tab bar", md)
 
     def test_single_tab_has_no_tab_bar(self):
         md = blueprint.render_markdown(blueprint.build_blueprint("flood river gauge", FIX))
         self.assertIn("One tab is enough: no tab bar (B16).", md)
         self.assertIn("| is marked on the map | - |", md)  # nowhere to lead to, so nothing to fill in
+        self.assertNotIn("This describes the", md)
+
+    def test_screen_spec_names_its_tab_when_there_are_several(self):
+        bp = blueprint.build_blueprint("flood river gauge", FIX)
+        bp["tabs"] = blueprint.build_tabs({"user_questions": "A?;B?", "tab_ids": "change;overview"}, FIX)
+        self.assertIn("## Screen spec\nThis describes the Overview tab.", blueprint.render_markdown(bp))
 
     def test_render_without_contract(self):
         import csv

@@ -51,10 +51,6 @@ class TestCore(unittest.TestCase):
         self.assertEqual(core.detect_domain("dark basemap colors")[0], "palette")
         self.assertNotEqual(core.detect_domain("theme")[0], "direction")
 
-    def test_detect_domain_dashboard_tabs_not_tab_key(self):
-        self.assertEqual(core.detect_domain("which dashboard tabs")[0], "tab")
-        self.assertEqual(core.detect_domain("keyboard tab order")[0], "rule")
-
     def test_detect_domain_normalizes_plurals(self):
         self.assertEqual(core.detect_domain("layer panel colors"),
                          core.detect_domain("layer panel color"))

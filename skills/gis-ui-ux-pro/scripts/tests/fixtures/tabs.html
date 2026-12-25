@@ -9,18 +9,19 @@
   nav a { display: inline-block; padding: 12px; }
   nav a[aria-current] { font-weight: 700; }
   .chip { display: inline-block; margin-right: 8px; padding: 4px 8px; border: 1px solid #667; border-radius: 12px; }
-  li button { min-height: 32px; font: inherit; }
+  button { min-height: 32px; font: inherit; }
 </style>
 </head>
 <body>
 <nav><a id="tab-overview">Overview</a><a id="tab-time">Time series</a></nav>
+<button id="filter-2">Only block 2</button>
 <div id="chips"></div>
 <ul id="list"></ul>
 <script>
   const TABS = { overview: 'tab-overview', time: 'tab-time' };
   const TREES = [['1-2-25', '2'], ['1-2-31', '2'], ['1-4-02', '4']];
   const state = new URLSearchParams(location.search);
-  if (!state.has('block')) state.set('block', '2');
+  const block = state.get('block');
   const tab = state.get('tab') || 'overview';
   const drop = state.has('drop');
 
@@ -40,14 +41,17 @@
     el.textContent = text;
     document.getElementById('chips').append(el);
   };
-  if (!(drop && tab === 'time')) chip('chip-filter', 'block ' + state.get('block'));
+  if (block && !(drop && tab === 'time')) chip('chip-filter', 'block ' + block);
   if (state.has('object')) chip('chip-object', 'tree ' + state.get('object'));
 
-  for (const [id, block] of TREES.filter(t => t[1] === state.get('block'))) {
+  const open = (key, value) => { state.set(key, value); location.search = state; };
+  document.getElementById('filter-2').onclick = () => open('block', '2');
+
+  for (const [id, of] of TREES.filter(t => !block || t[1] === block)) {
     const row = document.createElement('button');
     row.dataset.id = id;
-    row.textContent = 'Tree ' + id + ', block ' + block;
-    row.onclick = () => { state.set('object', id); location.search = state; };
+    row.textContent = 'Tree ' + id + ', block ' + of;
+    row.onclick = () => open('object', id);
     const li = document.createElement('li');
     li.append(row);
     document.getElementById('list').append(li);

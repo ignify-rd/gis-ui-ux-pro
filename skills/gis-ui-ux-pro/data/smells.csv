@@ -30,6 +30,6 @@ M28,A pie or donut with many slices,A sorted horizontal bar or a share bar with 
 M29,A line joined across missing data,Break the line and mark the gap,G09;G14,line connects gap missing dates interpolated
 M30,Other is the largest part,Split Other or choose a grouping where a named class leads,G07,other category largest biggest part composition
 M31,Two charts that make the same point,Keep the one that answers the question and remove the other,G01,duplicate redundant charts same message
-M32,The picked object or a filter is gone after a tab change,"Keep area, dates, filters and object in the address and let every tab read them",B17,object gone lost selection filter reset tab change
+M32,The picked object or a filter is gone after a tab change,"Keep area, dates, filters and object in the URL and let every tab read them",B17,object gone lost selection filter reset tab change
 M33,A filter from another tab narrows this one and nothing shows it,A chip with a clear button on every tab,B18,hidden filter carried synced invisible tab
 M34,"Two tabs answer the same question, or every product has the same tabs","One question per tab, chosen from the problem; the rest becomes a section",B16,duplicate tabs same question fixed tab set

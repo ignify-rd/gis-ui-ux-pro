@@ -336,7 +336,8 @@ def _render_tabs(plan):
                  "-" if single else ", ".join(t["leads_to"])]
         out.append(f"| {' | '.join(c or '(fill in)' for c in cells)} |")
     if plan["no_tab"]:
-        out += ["", f"No tab, answered in the details of an object: {' '.join(plan['no_tab'])}"]
+        out += ["", "No tab of its own (a control, a status or the details of an object): "
+                + " ".join(plan["no_tab"])]
     return out
 
 
@@ -392,7 +393,12 @@ def render_markdown(bp, project=None):
     if not bp["widgets"]:
         out.append("- (none)")
     out += ["", "## Chart plan", *_render_charts(bp.get("charts") or [])]
-    out += ["", "## Screen spec", *_render_screen(bp.get("screen"))]
+    out += ["", "## Screen spec"]
+    tabs = bp["tabs"]["tabs"]
+    if len(tabs) > 1:
+        out.append(f"This describes the {tabs[0]['name']} tab. Every other tab keeps the header, the filters and "
+                   "the map controls, and needs a region table of its own.")
+    out += _render_screen(bp.get("screen"))
     out += ["", "## Temporal", *_bullets(p["temporal"]), "", "## Interactions",
             *_bullets(p["interactions"]), "", "## Alerts & severity", *_bullets(p["alerts"]),
             "", "## Pitfalls", *_bullets(p["pitfalls"]), "", "## Rules to apply"]

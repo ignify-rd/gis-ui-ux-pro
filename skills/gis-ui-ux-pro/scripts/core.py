@@ -28,7 +28,6 @@ DOMAIN_HINTS = {
                   "art direction"],
     "smell": ["smell", "smells", "anti pattern", "antipattern"],
     "chart": ["chart", "charts", "histogram", "donut", "sankey"],
-    "tab": ["tabs", "dashboard tab", "tab type"],
 }
 
 
