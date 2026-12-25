@@ -195,6 +195,29 @@ def build_charts(problem, data_dir=DATA_DIR):
             for q, i in zip(split_list(problem.get("user_questions", "")), ids)]
 
 
+def build_tabs(problem, data_dir=DATA_DIR):
+    """The tabs the key questions call for, overview first; a question without a tab goes to no_tab."""
+    base = {t["id"]: t for t in load_rows("tab", data_dir)}
+    ids = [i.strip() for i in problem.get("tab_ids", "").split(";")]  # positional, like chart_ids
+    found, no_tab = {}, []
+    for q, i in zip(split_list(problem.get("user_questions", "")), ids):
+        if not i:
+            no_tab.append(q)
+            continue
+        own = i.startswith("+")
+        row = {"name": i[1:].strip(), "needs": "", "object_shows": ""} if own else base[i]
+        tab = found.setdefault(row["name"].casefold(), {
+            "id": None if own else i, "name": row["name"], "own": own, "questions": [],
+            "needs": row["needs"], "object_shows": row["object_shows"], "leads_to": []})
+        tab["questions"].append(q)
+    tabs = sorted(found.values(), key=lambda t: t["id"] != "overview")
+    for t in tabs:
+        targets = [] if t["own"] else split_list(base[t["id"]]["leads_to"])
+        t["leads_to"] = [o["name"] for o in tabs
+                         if o["id"] in targets or (o["own"] and t["id"] == "overview")]
+    return {"tabs": tabs, "no_tab": no_tab}
+
+
 def build_blueprint(description, data_dir=DATA_DIR, intensity=None, direction_id=None):
     hits = search(description, "problem", 2, data_dir)["hits"]
     if not hits:
@@ -222,7 +245,7 @@ def build_blueprint(description, data_dir=DATA_DIR, intensity=None, direction_id
             "runner_up_score": round(hits[1]["_score"], 2) if len(hits) > 1 else None,
             "layout": layout, "palettes": palettes, "widgets": widgets,
             "rules": rules, "checklist": checklist, "signature": signature,
-            "charts": build_charts(problem, data_dir),
+            "charts": build_charts(problem, data_dir), "tabs": build_tabs(problem, data_dir),
             "screen": build_screen(layout, widgets), "contract": contract(problem)}
 
 
@@ -299,6 +322,24 @@ def _render_contract(c):
     return out
 
 
+def _render_tabs(plan):
+    out = ["## Tab plan (synth default)",
+           "Proposal from the key questions. Check Needs against the data profile, drop, add or rename tabs, "
+           "fill the open cells, and show the plan to the user before any UI. Add a tab when the data answers "
+           "a question that is not here."]
+    single = len(plan["tabs"]) == 1
+    if single:
+        out.append("One tab is enough: no tab bar (B16).")
+    out += ["", "| Tab | Question | Needs | Picked object | Leads to |", "|---|---|---|---|---|"]
+    for t in plan["tabs"]:
+        cells = [t["name"], " ".join(t["questions"]), t["needs"], t["object_shows"],
+                 "-" if single else ", ".join(t["leads_to"])]
+        out.append(f"| {' | '.join(c or '(fill in)' for c in cells)} |")
+    if plan["no_tab"]:
+        out += ["", f"No tab, answered in the details of an object: {' '.join(plan['no_tab'])}"]
+    return out
+
+
 def _syn(row):
     return " (synth)" if row.get("evidence") == "synth" else ""
 
@@ -328,7 +369,7 @@ def render_markdown(bp, project=None):
             "- Runner-up: " + (f"{bp['runner_up']} (score {bp['runner_up_score']})"
                               if bp["runner_up"] else "none"),
             "", "## Key user questions", *_bullets(p["user_questions"]),
-            "", *_render_contract(bp.get("contract")), "", "## Layout"]
+            "", *_render_contract(bp.get("contract")), "", *_render_tabs(bp["tabs"]), "", "## Layout"]
     if lay:
         out += [f"**{lay['name']}** [{lay['id']}]", f"- Regions: {lay['regions']}",
                 f"- Mobile: {lay['mobile_variant'] or 'n/a'}", "", "```", lay["ascii_sketch"], "```"]

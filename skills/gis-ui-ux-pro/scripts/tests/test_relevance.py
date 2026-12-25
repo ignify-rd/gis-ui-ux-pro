@@ -66,6 +66,18 @@ class TestRelevance(unittest.TestCase):
         self.assertEqual(plan("data-catalog"), ["table", None, None, None])
         self.assertEqual(plan("hazard-site-screening")[2], None)
 
+    def test_tab_plan_is_curated_per_question(self):
+        rows = {r["id"]: r for r in core.load_rows("problem")}
+        for pid, want in {
+            "flood": ["Overview", "Impact", "Time series"],
+            "oil-spill": ["Overview", "Likely source", "Forecast"],
+            "surface-water-drought": ["Overview", "Time series", "Change analysis"],
+            "deforestation": ["Overview", "Impact", "Drivers", "Time series", "Review"],
+            "parcel-registry": ["Overview"],
+        }.items():
+            with self.subTest(problem=pid):
+                self.assertEqual([t["name"] for t in blueprint.build_tabs(rows[pid])["tabs"]], want)
+
 
 if __name__ == "__main__":
     unittest.main()
