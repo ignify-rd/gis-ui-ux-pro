@@ -40,7 +40,7 @@ python scripts/search.py "flood mapping" --blueprint --persist -o ../my-app -p "
 ```
 
 ```
-search.py QUERY [-d rule|problem|palette|widget|layout|direction|smell|chart]
+search.py QUERY [-d rule|problem|palette|widget|layout|direction|smell|chart|tab]
                 [-s mapbox-maplibre|leaflet|openlayers|deckgl|cesium|ogc] [-n 1..20] [--json] [--full]
 search.py "<problem description>" --blueprint [--intensity subtle|balanced|bold] [--direction ID]
                 [-f markdown|json] [--persist -o DIR -p NAME [--force]]
@@ -115,9 +115,10 @@ All files live in `skills/gis-ui-ux-pro/data/`. Rule-like rows carry `evidence`:
 
 | File | Domain / flag | Rows |
 |---|---|---|
-| `rules.csv` | `-d rule` | 158 (accessibility 14, controls 11, symbology 21, layers 10, interaction 16, temporal 10, eo 10, widgets 13, dashboard 15, charts 17, layout 12, performance 9) |
-| `smells.csv` | `-d smell` | 31 (visible anti-pattern, the fix, rule ids) |
+| `rules.csv` | `-d rule` | 162 (accessibility 14, controls 11, symbology 21, layers 10, interaction 16, temporal 10, eo 10, widgets 13, dashboard 19, charts 17, layout 12, performance 9) |
+| `smells.csv` | `-d smell` | 34 (visible anti-pattern, the fix, rule ids) |
 | `charts.csv` | `-d chart`, blueprint Chart plan | 20 (which chart answers a question, its limits, what to use instead) |
+| `tabs.csv` | `-d tab`, blueprint Tab plan | 6 (base dashboard tabs: the question, the data it needs, what it does with the picked object) |
 | `problems.csv` | `-d problem`, `--blueprint` | 31 (each with a dashboard contract) |
 | `palettes.csv` | `-d palette` | 33 |
 | `widgets.csv` | `-d widget` | 37 |
@@ -143,6 +144,10 @@ Each problem carries a short contract: the question the screen answers at a glan
 ## Honesty and salience QA
 
 0.4 checks what a dashboard says, not only how the map is built. B10-B15 add known totals checked per widget against a fixed dataset, the blurred-screenshot salience test, one headline with wordless panels, honest deltas (one baseline, "was N" on small bases, colours by meaning, dashed partial periods), a monitoring view that fits one screen and one word per concept. S21 makes colour intensity grow toward the problem, I17 puts the action beside the flag, Y10 maps the monitoring sequence to zoom tiers (overview, zones, features) and D13 replaces gauges with bullet graphs. Widgets bullet-graph, segmented-share-bar and sparkline go with them, and `-d smell` finds a visible anti-pattern with its fix. `layout_check.py --preset monitor --screenshot DIR --blur --cvd deuteranopia,achromatopsia --expect "#kpi=3"` shoots 3440, 1440 and 375 wide, saves blurred and colour-vision copies, and flags expected numbers that are missing (B10).
+
+## Tabs
+
+One problem often needs several dashboard tabs, and which ones depends on the problem. `problems.csv` gives each key question a tab (`tab_ids`, by position): a base tab from `tabs.csv`, a tab of the problem's own (`+Likely source`), or none. The blueprint merges them into a `## Tab plan` (JSON: `tabs`) that the designer completes with the real data. Rules B16-B19 back it: one question per tab, the area, dates, filters and picked object follow across tabs, what was carried is shown, and a tab without enough data says so. `layout_check.py --click "<object row>" --click "<tab>" --expect "<object chip>=<name>"` checks it on the running page.
 
 ## Map signature
 

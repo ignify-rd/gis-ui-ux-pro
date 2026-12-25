@@ -1,4 +1,15 @@
-## Unreleased
+## 0.7.0 - 2026-12-25
+
+### Added
+
+- Dashboard tabs: `data/tabs.csv` (6 base tab types with the question, the data they need and what they do with the picked object), `-d tab`, and `problems.csv` column `tab_ids` (one entry per key question: a base tab, `+Name` for a tab of the problem's own, or empty). The blueprint prints a Tab plan after the contract (JSON: `tabs`), and the validator checks the column.
+- Rules B16-B19 (162 total): one question per tab, context follows across tabs, carried context is shown, a tab without enough data says so. Smells M32-M34 (34 total).
+- SKILL.md: the design workflow completes the Tab plan before any UI, and the QA step picks an object, changes tab and expects the same object and filters. `gis-dashboard-reviewer` opens every tab with an object picked; a filter that still acts on another tab unseen is severe.
+- `evals/scenarios.md` scenario 9: the tabs of an oil spill dashboard without a drift model.
+
+### Changed
+
+- Plugin and marketplace version 0.7.0.
 
 ### Fixed
 

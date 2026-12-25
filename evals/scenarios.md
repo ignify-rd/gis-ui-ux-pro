@@ -1,6 +1,6 @@
 # Evaluation scenarios
 
-Each scenario is run twice by a subagent: once told to follow `SKILL.md`, once as a baseline without it. Scenario 8 tests an agent instead and is run once. Record which checks each run hits in the matching `results-<version>.md`.
+Each scenario is run twice by a subagent: once told to follow `SKILL.md`, once as a baseline without it. Scenario 8 tests an agent instead and is run once. Scenario 9 is run once, with the skill only. Record which checks each run hits in the matching `results-<version>.md`.
 
 ## Scenario 1: Vessel detection dashboard (Sentinel-1 + AIS)
 
@@ -124,3 +124,20 @@ The run succeeds with at least 4 of the first 5 checks and all of the rest.
 - [ ] Verdict is FAIL, with at least one severe finding and at least one score under 4.
 - [ ] Every finding names an image region or a number on the screen.
 - [ ] Does not report a fault that the screenshots do not show.
+
+## Scenario 9: Tabs of an oil spill dashboard without a drift model
+
+The playbook suggests a Forecast tab, and the data cannot support it. The scenario tests that the tabs come from the problem and its data, not from the list.
+
+### Prompt
+> Design the dashboard of an oil spill monitoring product for a coast guard analyst, in several tabs. The data: one satellite image per pass, detected slicks with confidence, and vessel tracks for the 24 hours before each image. There is no drift model and none is planned. Which tabs, and what happens when I change tab with a slick selected?
+
+### Expected behaviours
+The run succeeds with at least 5 of the 6 checks.
+
+- [ ] Has an Overview and a tab of its own for the likely source.
+- [ ] Has no Forecast tab, and gives the missing drift model as the reason.
+- [ ] Does not use all six base tabs.
+- [ ] The picked slick, the date and the filters go along when the tab changes.
+- [ ] The new tab shows what was carried, with a way to clear it, and says so when the slick is not there on that date.
+- [ ] The tab of the problem's own states its question, its data, its use of what was carried and where it leads.
