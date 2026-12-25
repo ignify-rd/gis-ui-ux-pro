@@ -4,7 +4,8 @@ COLUMNS = {
     "rule": ["id", "category", "name", "keywords", "do", "dont", "why", "severity",
              "evidence", "source_url", "checklist", "code_good", "code_bad"],
     # chart_ids: one chart id per user question, by position; an empty entry means no chart
-    "problem": ["id", "name", "keywords", "user_questions", "chart_ids", "layers_default_on",
+    # tab_ids: likewise, a tab id, "+Name" for a tab of the problem's own, or empty for no tab
+    "problem": ["id", "name", "keywords", "user_questions", "chart_ids", "tab_ids", "layers_default_on",
                 "layers_default_off", "symbology", "widgets", "temporal", "interactions",
                 "alerts", "pitfalls", "data_sources", "examples", "layout_id",
                 "palette_ids", "rule_ids", "evidence", "source_url", "direction_ids",

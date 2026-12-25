@@ -125,6 +125,7 @@ def validate(data_dir=DATA_DIR):
     for pid, did in sorted(fits - linked):
         errs.append(f"directions.csv [{did}] fits_problems: {pid!r} does not link {did!r} in direction_ids")
     rule_ids, widget_ids = ids.get("rule", set()), ids.get("widget", set())
+    base_tabs = {t["name"].strip().casefold(): t["id"] for t in rows_by.get("tab", [])}
     for pr in rows_by.get("problem", []):
         pid = pr["id"]
 
@@ -137,6 +138,17 @@ def validate(data_dir=DATA_DIR):
         for c in charts:
             if c and c not in ids.get("chart", ()):
                 bad("chart_ids", f"unknown chart id {c!r}")
+        tabs = [t.strip() for t in pr["tab_ids"].split(";")]
+        if len(tabs) != max(asked, 1):
+            bad("tab_ids", f"{len(tabs)} entries for {asked} user_questions")
+        for t in tabs:
+            own = t[1:].strip() if t.startswith("+") else None
+            if own == "":
+                bad("tab_ids", "'+' needs a name")
+            elif own and own.casefold() in base_tabs:
+                bad("tab_ids", f"{t!r} is the base tab {base_tabs[own.casefold()]!r}")
+            elif own is None and t and t not in ids.get("tab", ()):
+                bad("tab_ids", f"unknown tab id {t!r}")
         q = pr["glance_question"].strip()
         if not q:
             bad("glance_question", "required")
