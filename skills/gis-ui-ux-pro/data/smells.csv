@@ -2,7 +2,7 @@ id,smell,instead,rule_ids,keywords
 M01,The KPI count differs from the features drawn on the map,"Feed KPI, map and list from one selection and test each against a fixed fixture",B05;B10,kpi count map features mismatch differ total
 M02,A popup or caption repeats a KPI number,Drop the copy; say a number once and link to it,B05;B12,popup repeats kpi number duplicate caption
 M03,A sentence under every KPI or a paragraph in the popup,Value with a one- or two-word baseline; the explanation in a tooltip or 'more details',B12,sentence under kpi paragraph popup text heavy
-M04,A row of insight sentences beside the map,Flag the problem on the feature or row and put its action beside the flag,B12;I17,insight sentences row attention banner text
+M04,A row of insight sentences beside the map,Keep one headline at most; flag the problem on the feature or row and put its action beside the flag,B12;I17,insight sentences row attention banner text
 M05,The heatmap is darkest on the safest ground or palest where it is worst,Classed tiers whose intensity grows toward the problem with a warm tier past the threshold,S21,heatmap darkest safest palest worst inverted ramp
 M06,Every class drawn in saturated colour: a wall of colour,Pale to medium for healthy classes; saturation only for the problem,S21;B11,wall of colour saturated every class bright
 M07,Labels for every feature at every zoom,Overview at low zoom; labels and outlines from the feature tier only,Y10;Y02,labels every zoom clutter outlines all zooms

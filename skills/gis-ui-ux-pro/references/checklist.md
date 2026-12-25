@@ -114,7 +114,7 @@ Generated from `data/rules.csv` and `data/smells.csv`. Tick each item while audi
 - [ ] Are time-axis ticks thinned to a calendar unit with horizontal labels (or the series aggregated or shown as a calendar heatmap)? (B03, medium)
 - [ ] Does closing a detail restore the list scroll position, filters and map view? (B07, medium)
 - [ ] Does each toast name what it refers to and the next step, and do errors say what failed and how to retry? (B08, medium)
-- [ ] Outside tooltips, empty and error states, is the screen free of sentences (KPI sub-lines, popup paragraphs, insight rows)? (B12, medium)
+- [ ] Outside tooltips, empty and error states, is there at most one sentence, a headline that follows the current data and filters, and no KPI sub-line, popup paragraph or insight row? (B12, medium)
 - [ ] At 1440x900, are the KPIs and the map area with the flagged features visible without scrolling? (B14, medium)
 - [ ] Is each concept named with one term everywhere (map, legend, panel, popup, export)? (B15, low)
 
@@ -167,7 +167,7 @@ Spot the smell on the screen, then apply the fix; the rules hold the reason.
 | The KPI count differs from the features drawn on the map | Feed KPI, map and list from one selection and test each against a fixed fixture | B05; B10 |
 | A popup or caption repeats a KPI number | Drop the copy; say a number once and link to it | B05; B12 |
 | A sentence under every KPI or a paragraph in the popup | Value with a one- or two-word baseline; the explanation in a tooltip or 'more details' | B12 |
-| A row of insight sentences beside the map | Flag the problem on the feature or row and put its action beside the flag | B12; I17 |
+| A row of insight sentences beside the map | Keep one headline at most; flag the problem on the feature or row and put its action beside the flag | B12; I17 |
 | The heatmap is darkest on the safest ground or palest where it is worst | Classed tiers whose intensity grows toward the problem with a warm tier past the threshold | S21 |
 | Every class drawn in saturated colour: a wall of colour | Pale to medium for healthy classes; saturation only for the problem | S21; B11 |
 | Labels for every feature at every zoom | Overview at low zoom; labels and outlines from the feature tier only | Y10; Y02 |

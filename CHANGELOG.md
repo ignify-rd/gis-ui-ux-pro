@@ -1,3 +1,9 @@
+## Unreleased
+
+### Fixed
+
+- B12 allows one sentence per screen, a headline computed from the data and filters on screen. It asked for zero sentences, against the `tiled-report` verdict and the reviewer agent, which marks a page down when no sentence states the conclusion. Smell M04 and the words audit in SKILL.md follow.
+
 ## 0.6.0 - 2026-12-22
 
 ### Added

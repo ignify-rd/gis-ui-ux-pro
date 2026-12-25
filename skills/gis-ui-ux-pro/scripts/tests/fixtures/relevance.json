@@ -356,6 +356,7 @@
   {"query": "known totals fixture per widget", "domain": "rule", "expected_id": "B10", "top1": true},
   {"query": "blur screenshot eye lands", "domain": "rule", "expected_id": "B11", "top1": true},
   {"query": "sentences in panels popup", "domain": "rule", "expected_id": "B12", "top1": true},
+  {"query": "headline sentence main result", "domain": "rule", "expected_id": "B12", "top1": true},
   {"query": "delta small base was", "domain": "rule", "expected_id": "B13", "top1": true},
   {"query": "fits one screen above fold", "domain": "rule", "expected_id": "B14", "top1": true},
   {"query": "one term per concept", "domain": "rule", "expected_id": "B15", "top1": true},
