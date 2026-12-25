@@ -153,6 +153,26 @@ class TestA11yRuntime(unittest.TestCase):
 
 
 @unittest.skipUnless(playwright_ready(), "playwright not installed")
+class TestAcrossTabs(unittest.TestCase):
+    """The tab check of SKILL.md: pick an object, change tab, expect the same object and filter (B17, B18)."""
+
+    @staticmethod
+    def lost(query=""):
+        page = (HERE / "fixtures" / "tabs.html").as_uri() + query
+        r = subprocess.run([sys.executable, SCRIPT, page, "--sizes", "1280x800", "--wait", "200", "--settle", "0",
+                            "--click", "[data-id='1-2-25']", "--click", "#tab-time",
+                            "--expect", "#chip-object=1-2-25", "--expect", "#chip-filter=block 2", "--json"],
+                           capture_output=True, text=True, encoding="utf-8")
+        return {f["element"] for f in json.loads(r.stdout)[0]["findings"] if f["rule"] == "B10"}
+
+    def test_context_kept(self):
+        self.assertEqual(self.lost(), set())
+
+    def test_lost_object_and_hidden_filter_found(self):
+        self.assertEqual(self.lost("?drop=1"), {"#chip-object", "#chip-filter"})
+
+
+@unittest.skipUnless(playwright_ready(), "playwright not installed")
 class TestBelowTheFold(unittest.TestCase):
     """Attribution off screen: a defect when nothing scrolls to it, info when the page scrolls to it."""
 

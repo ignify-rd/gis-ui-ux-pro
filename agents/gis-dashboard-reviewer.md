@@ -39,6 +39,12 @@ PYTHON "SCRIPTS/layout_check.py" "URL" --sizes 1440x2600,1024x3200,390x4000 --sc
 
 The first run gives the first screen and the machine findings. The second only shows what lies below the fold: ignore its findings and do not judge proportions on it. If content is cut at the bottom of a tall shot, repeat it with a larger height. Add `--expect-file FILE` to the first run if you were given known totals as a JSON file for it. Exit 0 or 1 means it ran; 1 means it has findings. Exit 3 or 4 means it did not run, which is never a pass. If the map or a chart is still loading in a shot, repeat with `--wait 5000`. If the shots show a login or error page, stop and report that.
 
+If the dashboard has several tabs, open each one with an object picked. Pick a list row, not a mark on the map, and set a filter first if there is one:
+
+```bash
+PYTHON "SCRIPTS/layout_check.py" "URL" --sizes 1440x900 --click "text=OBJECT" --click "text=TAB" --screenshot "SHOTS/TAB"
+```
+
 **4. Open every shot and the mockup** with your image reader, at the paths the script prints. If there are no shots, or you cannot open images, stop: answer INCOMPLETE with no scores and say what is needed. This review cannot be done from text.
 
 **5. Write down what the screen says**, before you judge it. List each number, date, label, status and empty message with its place, and what each chart, legend and map shows. Then compare:
@@ -46,6 +52,7 @@ The first run gives the first screen and the machine findings. The second only s
 - each pair that speaks about the same thing: the same date, place, total, class, count or period. Do the text, the chart, the map, the table and the heading above them agree?
 - each statement with the data: value, unit, rounding, date, order, period.
 - each size with the others: is anything lost or different?
+- each tab with the others: is the same object still picked, are the filters still shown, and do the numbers for the same date agree?
 
 **6. Compare with the mockup**, region by region: what is missing, moved, resized, added or restyled? A difference that keeps the page as clear is not a fault. One that makes it worse is.
 
@@ -69,8 +76,9 @@ The first run gives the first screen and the machine findings. The second only s
 - **Hidden**: part of the main subject or of a result is covered, or content is cut off and nothing on the screen shows that there is more.
 - **Too small**: what is visible of the main subject takes less than about half of both the width and the height of its own frame, or its results are too small to make out.
 - **False lead**: a weak or partial result has the first or largest place and no mark says so, for example very low confidence in first place. The label "Other" is itself a mark: "Other" as the largest part is moderate.
+- **Hidden filter**: a filter set on one tab still narrows another tab and nothing there says so. An object that is no longer picked after a tab change is moderate.
 
-Judge the page at rest. That a panel can be closed, a map dragged or a table scrolled does not lower the grade, and neither does an explanation the page does not give, such as "it may cover another period".
+Judge the page at rest; changing tab is the one exception. That a panel can be closed, a map dragged or a table scrolled does not lower the grade, and neither does an explanation the page does not give, such as "it may cover another period".
 
 **Moderate**: a reader gets the right answer, but slowly or with doubt.
 

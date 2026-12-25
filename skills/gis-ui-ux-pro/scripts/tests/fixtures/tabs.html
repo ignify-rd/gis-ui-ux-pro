@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!-- Two dashboard tabs that share their state through the address. With ?drop=1 a tab change loses the picked object (B17) and the Time series tab filters without saying so (B18). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>dashboard tabs</title>
+<style>
+  body { margin: 0; padding: 16px; font: 16px system-ui, sans-serif; }
+  nav a { display: inline-block; padding: 12px; }
+  nav a[aria-current] { font-weight: 700; }
+  .chip { display: inline-block; margin-right: 8px; padding: 4px 8px; border: 1px solid #667; border-radius: 12px; }
+  li button { min-height: 32px; font: inherit; }
+</style>
+</head>
+<body>
+<nav><a id="tab-overview">Overview</a><a id="tab-time">Time series</a></nav>
+<div id="chips"></div>
+<ul id="list"></ul>
+<script>
+  const TABS = { overview: 'tab-overview', time: 'tab-time' };
+  const TREES = [['1-2-25', '2'], ['1-2-31', '2'], ['1-4-02', '4']];
+  const state = new URLSearchParams(location.search);
+  if (!state.has('block')) state.set('block', '2');
+  const tab = state.get('tab') || 'overview';
+  const drop = state.has('drop');
+
+  for (const [name, id] of Object.entries(TABS)) {
+    const next = new URLSearchParams(state);
+    next.set('tab', name);
+    if (drop) next.delete('object');
+    const link = document.getElementById(id);
+    link.href = '?' + next;
+    if (name === tab) link.setAttribute('aria-current', 'page');
+  }
+
+  const chip = (id, text) => {
+    const el = document.createElement('span');
+    el.id = id;
+    el.className = 'chip';
+    el.textContent = text;
+    document.getElementById('chips').append(el);
+  };
+  if (!(drop && tab === 'time')) chip('chip-filter', 'block ' + state.get('block'));
+  if (state.has('object')) chip('chip-object', 'tree ' + state.get('object'));
+
+  for (const [id, block] of TREES.filter(t => t[1] === state.get('block'))) {
+    const row = document.createElement('button');
+    row.dataset.id = id;
+    row.textContent = 'Tree ' + id + ', block ' + block;
+    row.onclick = () => { state.set('object', id); location.search = state; };
+    const li = document.createElement('li');
+    li.append(row);
+    document.getElementById('list').append(li);
+  }
+</script>
+</body>
+</html>
