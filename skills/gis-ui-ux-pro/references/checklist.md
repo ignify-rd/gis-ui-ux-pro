@@ -110,12 +110,16 @@ Generated from `data/rules.csv` and `data/smells.csv`. Tick each item while audi
 - [ ] Is there a fixed dataset with expected answers, and does each widget (KPI, map features, list, chart, popup) match them in a test? (B10, high)
 - [ ] On a blurred screenshot, does the eye land first on the answer or the flagged features rather than basemap, branding or healthy numbers? (B11, high)
 - [ ] Does each delta have one baseline, read 'was N' on small bases, flip colours for lower-is-better metrics, mark partial periods and show no data as a dash? (B13, high)
+- [ ] Pick an object and set a filter, then change tab: are the area, dates, filters and the same object still there, also after a reload? (B17, high)
+- [ ] Does every tab show the filters and object that came from another tab, each with a clear button, and say so when one does not apply or is not found? (B18, high)
 - [ ] Are numbers rounded to the precision the decision needs, the same way everywhere, with no -0.00 or scientific notation? (B02, medium)
 - [ ] Are time-axis ticks thinned to a calendar unit with horizontal labels (or the series aggregated or shown as a calendar heatmap)? (B03, medium)
 - [ ] Does closing a detail restore the list scroll position, filters and map view? (B07, medium)
 - [ ] Does each toast name what it refers to and the next step, and do errors say what failed and how to retry? (B08, medium)
 - [ ] Outside tooltips, empty and error states, is there at most one sentence, a headline that follows the current data and filters, and no KPI sub-line, popup paragraph or insight row? (B12, medium)
 - [ ] At 1440x900, are the KPIs and the map area with the flagged features visible without scrolling? (B14, medium)
+- [ ] On a dashboard with tabs: does each tab answer one question that no other tab answers, and is there no tab bar for a single tab? (B16, medium)
+- [ ] Does a tab that lacks data say what it needs, and is there no tab whose data can never exist? (B19, medium)
 - [ ] Is each concept named with one term everywhere (map, legend, panel, popup, export)? (B15, low)
 
 ## Charts
@@ -195,3 +199,6 @@ Spot the smell on the screen, then apply the fix; the rules hold the reason.
 | A line joined across missing data | Break the line and mark the gap | G09; G14 |
 | Other is the largest part | Split Other or choose a grouping where a named class leads | G07 |
 | Two charts that make the same point | Keep the one that answers the question and remove the other | G01 |
+| The picked object or a filter is gone after a tab change | Keep area, dates, filters and object in the address and let every tab read them | B17 |
+| A filter from another tab narrows this one and nothing shows it | A chip with a clear button on every tab | B18 |
+| Two tabs answer the same question, or every product has the same tabs | One question per tab, chosen from the problem; the rest becomes a section | B16 |
