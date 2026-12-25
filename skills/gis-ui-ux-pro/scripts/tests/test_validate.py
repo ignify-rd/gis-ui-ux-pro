@@ -178,6 +178,12 @@ class TestValidate(unittest.TestCase):
         d = self.mutated("problems.csv", ",CH-01,", ",CH-01;,")
         self.one_error(d, "problems.csv [flood-monitoring] chart_ids: 2 entries for 1")
 
+    def test_bad_tab_row(self):
+        d = self.mutated("tabs.csv", "on the map,change,", "on the map,nowhere,")
+        self.one_error(d, "tabs.csv [overview] leads_to: unknown tab id 'nowhere'")
+        d = self.mutated("tabs.csv", ",L-01,", ",L-99,")
+        self.one_error(d, "tabs.csv [overview] rule_ids")
+
 
 if __name__ == "__main__":
     unittest.main()

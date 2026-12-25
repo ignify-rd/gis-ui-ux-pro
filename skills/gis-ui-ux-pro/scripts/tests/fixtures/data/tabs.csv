@@ -1,0 +1,3 @@
+id,name,question,keywords,needs,object_shows,leads_to,avoid_when,rule_ids,evidence,source_url
+overview,Overview,What is there now?,now latest,one date,is marked on the map,change,One question only,L-01,synth,
+change,Change analysis,What differs between two dates?,compare difference,two dates,shows before and after,overview,Fewer than two dates,L-01,synth,

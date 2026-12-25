@@ -28,11 +28,14 @@ COLUMNS = {
     "chart": ["id", "name", "question", "keywords", "data_shape", "intent", "max_series",
               "max_parts", "min_points", "use_when", "avoid_when", "instead", "eo_example",
               "rule_ids", "evidence", "source_url"],
+    "tab": ["id", "name", "question", "keywords", "needs", "object_shows", "leads_to",
+            "avoid_when", "rule_ids", "evidence", "source_url"],
 }
 
 FILES = {"rule": "rules.csv", "problem": "problems.csv", "palette": "palettes.csv",
          "widget": "widgets.csv", "layout": "layouts.csv",
-         "direction": "directions.csv", "smell": "smells.csv", "chart": "charts.csv"}
+         "direction": "directions.csv", "smell": "smells.csv", "chart": "charts.csv",
+         "tab": "tabs.csv"}
 
 STACKS = ("mapbox-maplibre", "leaflet", "openlayers", "deckgl", "cesium", "ogc")
 
@@ -46,6 +49,7 @@ SEARCH_FIELDS = {
     "direction": ["name", "mood", "keywords", "fits_problems", "hero_element", "examples"],
     "smell": ["smell", "instead", "keywords"],
     "chart": ["name", "question", "keywords"],
+    "tab": ["name", "question", "keywords", "needs"],
     "stack": ["guideline", "keywords", "do", "dont", "category"],
 }
 
@@ -64,7 +68,7 @@ ENUMS = {
 # Cells holding ';'-separated lists.
 LIST_COLUMNS = {"rule_ids", "palette_ids", "stops_hex", "dark_basemap_stops_hex",
                 "required_states", "direction_ids", "intensity_range", "fits_problems",
-                "trust", "flow"}
+                "trust", "flow", "leads_to"}
 
 INTENSITY_ORDER = ("subtle", "balanced", "bold")
 

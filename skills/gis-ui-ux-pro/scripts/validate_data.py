@@ -100,7 +100,8 @@ def validate(data_dir=DATA_DIR):
                               ("layout", "rule_ids", "rule"),
                               ("problem", "direction_ids", "direction"),
                               ("direction", "fits_problems", "problem"),
-                              ("smell", "rule_ids", "rule"), ("chart", "rule_ids", "rule")]:
+                              ("smell", "rule_ids", "rule"), ("chart", "rule_ids", "rule"),
+                              ("tab", "rule_ids", "rule"), ("tab", "leads_to", "tab")]:
         for r in rows_by.get(kind, []):
             ref(kind, r, col, target)
     dirs = {d["id"]: d for d in rows_by.get("direction", [])}
